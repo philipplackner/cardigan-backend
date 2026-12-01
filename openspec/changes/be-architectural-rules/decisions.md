@@ -40,7 +40,7 @@ Adds Konsist architecture checks to the backend, translated from the rule catego
 
 ### D5 — Layer check
 - **Question**: How does "presentation never reaches the network or the DB" translate?
-- **Decision**: `api` packages import no `infra` package and nothing from `jakarta.persistence`, Spring Data, JDBC, `RestClient` or `@HttpExchange`. `service` packages import no `infra` and no `api` package.
+- **Decision**: `api` packages import no `infra` package and nothing from `jakarta.persistence`, Spring Data, JDBC, `RestClient` or `@HttpExchange`. `service` packages import no `infra` and no `api` package. Both rules check main sources only (confirmed with the user during apply, 2026-12-01: two `:board` integration tests in `service` wire `JpaColumnRepository`, `JpaLabelRepository` and `RequestValidator` into their test context).
 - **Alternatives**: The full CLAUDE.md layer table with a PublicRoutes exception; `api` only.
 - **Why**: User choice.
 - **Depends on**: —

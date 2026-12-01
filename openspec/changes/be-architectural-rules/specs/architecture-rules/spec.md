@@ -48,7 +48,7 @@ A file in a `domain` package in the main or testFixtures sources SHALL import on
 - **THEN** the check reports nothing for that file
 
 ### Requirement: The api layer never reaches persistence or HTTP clients
-A file in an `api` package SHALL NOT import from any `infra` package of the project, `jakarta.persistence`, `org.springframework.data`, `org.springframework.jdbc`, `java.sql`, `org.springframework.web.client` or `org.springframework.web.service`.
+A file in an `api` package in main sources SHALL NOT import from any `infra` package of the project, `jakarta.persistence`, `org.springframework.data`, `org.springframework.jdbc`, `java.sql`, `org.springframework.web.client` or `org.springframework.web.service`. Test sources are not checked.
 
 #### Scenario: Controller imports an entity
 - **WHEN** a file under `com.plcoding.cardigan.board.api.controller` imports `com.plcoding.cardigan.board.infra.database.entity.BoardEntity`
@@ -63,11 +63,15 @@ A file in an `api` package SHALL NOT import from any `infra` package of the proj
 - **THEN** the check fails and names that file
 
 ### Requirement: The service layer never reaches infra or api
-A file in a `service` package SHALL NOT import from any `infra` or `api` package of the project.
+A file in a `service` package in main sources SHALL NOT import from any `infra` or `api` package of the project. Test sources are not checked, because integration tests wire real adapters into the test context.
 
 #### Scenario: Service imports an adapter
 - **WHEN** a file under `com.plcoding.cardigan.user.service` imports from `com.plcoding.cardigan.user.infra.database.repository`
 - **THEN** the check fails and names that file
+
+#### Scenario: Integration test in a service package
+- **WHEN** a `:board` test file under `com.plcoding.cardigan.board.service` imports `com.plcoding.cardigan.board.infra.database.repository.JpaLabelRepository`
+- **THEN** the check reports nothing for that file
 
 #### Scenario: Service imports a DTO
 - **WHEN** a file under `com.plcoding.cardigan.board.service` imports `com.plcoding.cardigan.board.api.dto.BoardDto`

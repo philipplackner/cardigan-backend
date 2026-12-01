@@ -24,7 +24,7 @@ The decisions are in decisions.md and the required behavior is in `specs/archite
 ## Decisions
 
 ### Shared scope in one place
-A `CheckedSources` object in the `konsist` package holds the checked modules (`app`, `common`, `user`, `board`) and gives each check its scope: `Konsist.scopeFromModules(...)`, filtered by source set where a rule needs it (main + testFixtures for the domain rule, main for the DTO rules, test + testFixtures for the test-package rule). It also holds the expected module and source-set pairs for the scope guard.
+A `CheckedSources` object in the `konsist` package holds the checked modules (`app`, `common`, `user`, `board`) and gives each check its scope: `Konsist.scopeFromModules(...)`, filtered by source set where a rule needs it (main + testFixtures for the domain rule, main for the layer and DTO rules, test + testFixtures for the test-package rule). It also holds the expected module and source-set pairs for the scope guard.
 *Alternative*: each test builds its own scope, as `DomainLayerTest` does now. That leads to module lists drifting apart, which is exactly what the scope guard exists to catch.
 
 ### Test classes
