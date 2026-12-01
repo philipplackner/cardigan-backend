@@ -1,0 +1,18 @@
+{
+  "path": ["."],
+  "format": ["kotlin"],
+  "ignore": [
+    "**/build/**",
+    "**/generated/**",
+    "**/*.gradle.kts"
+  ],
+  "ignorePattern": [
+    "(?m)^\\s*import\\s.*$",
+    "(?m)^\\s*package\\s.*$"
+  ],
+  "minTokens": 120,
+  "minLines": 5,
+  "mode": "mild",
+  "gitignore": true,
+  "reporters": ["console"]
+}

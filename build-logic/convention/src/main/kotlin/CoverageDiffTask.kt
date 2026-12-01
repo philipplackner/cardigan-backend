@@ -78,19 +78,7 @@ abstract class CoverageDiffTask
         }
 
         private fun requireUv() {
-            val exitValue =
-                try {
-                    execOperations
-                        .exec {
-                            commandLine("uv", "--version")
-                            standardOutput = ByteArrayOutputStream()
-                            errorOutput = ByteArrayOutputStream()
-                            isIgnoreExitValue = true
-                        }.exitValue
-                } catch (e: Exception) {
-                    -1
-                }
-            if (exitValue != 0) {
+            if (!execOperations.versionSucceeds("uv")) {
                 throw GradleException("`uv` is required for coverageDiff: https://docs.astral.sh/uv/")
             }
         }

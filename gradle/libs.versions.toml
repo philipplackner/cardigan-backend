@@ -96,3 +96,4 @@ convention-pitest = { id = "cardigan.pitest" }
 convention-pitest-report = { id = "cardigan.pitest.report" }
 convention-ktlint = { id = "cardigan.ktlint" }
 convention-detekt = { id = "cardigan.detekt" }
+convention-duplication = { id = "cardigan.duplication" }

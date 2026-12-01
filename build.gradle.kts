@@ -10,6 +10,7 @@ plugins {
     alias(libs.plugins.convention.kover.report)
     alias(libs.plugins.convention.pitest.report)
     alias(libs.plugins.convention.ktlint)
+    alias(libs.plugins.convention.duplication)
 }
 
 allprojects {

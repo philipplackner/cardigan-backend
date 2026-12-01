@@ -128,5 +128,9 @@ gradlePlugin {
             id = "cardigan.detekt"
             implementationClass = "DetektConventionPlugin"
         }
+        register("duplication") {
+            id = "cardigan.duplication"
+            implementationClass = "DuplicationConventionPlugin"
+        }
     }
 }
