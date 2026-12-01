@@ -38,7 +38,7 @@ Every group ends with `./gradlew build` and `./gradlew konsist` passing, then a 
 
 ## 7. Integration check
 
-- [ ] 7.1 Run `./gradlew build`, `./gradlew staticAnalysis`, `./gradlew :tooling:test` and `./gradlew ktlintCheck`; all pass, `git status` is clean, and a second `./gradlew konsist` after touching a file in `app/src` runs the checks again instead of reporting UP-TO-DATE
+- [x] 7.1 Run `./gradlew build`, `./gradlew staticAnalysis`, `./gradlew :tooling:test` and `./gradlew ktlintCheck`; all pass, `git status` is clean, and a second `./gradlew konsist` after touching a file in `app/src` runs the checks again instead of reporting UP-TO-DATE
 
 ## Workflow follow-up
 
