@@ -23,8 +23,8 @@ Every group ends with `./gradlew build` and `./gradlew konsist` passing, then a 
 
 ## 4. DTO rules
 
-- [ ] 4.1 Add `DtoTest` with the shape, package-naming and placement checks; verify `./gradlew konsist` passes, then plant a plain `class BoardFilter` in board `api.dto`, a `data class BoardResponse` in board `api.dto` and a `data class BoardSummaryDto` in board `service`, and see each fail naming the class; confirm the private `LimitedRequest` and the abstract `PatchRequest` produce no finding; revert each
-- [ ] 4.2 Fix any violation found in existing code, one commit per fix; then commit, e.g. `build(tooling): check dto shape and naming`
+- [x] 4.1 Add `DtoTest` with the shape, package-naming and placement checks; verify `./gradlew konsist` passes, then plant a plain `class BoardFilter` in board `api.dto`, a `data class BoardResponse` in board `api.dto` and a `data class BoardSummaryDto` in board `service`, and see each fail naming the class; confirm the private `LimitedRequest` and the abstract `PatchRequest` produce no finding; revert each
+- [x] 4.2 Fix any violation found in existing code, one commit per fix; then commit, e.g. `build(tooling): check dto shape and naming`
 
 ## 5. Test-package rule
 
