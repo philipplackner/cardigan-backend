@@ -120,17 +120,6 @@ Each `NoMockingLibraries` finding SHALL have exactly the message `Import of '<pa
 - **WHEN** detekt runs with `config/detekt/detekt.yml` on a test file that imports `io.mockk.mockk`
 - **THEN** the import is reported
 
-### Requirement: Domain packages are checked for framework imports
-`./gradlew konsist` SHALL run the Konsist checks and only those. One check SHALL fail when a file in a `domain` package in the main or testFixtures sources of `:common`, `:user` or `:board` imports from `org.springframework` or `jakarta.persistence`, and name each such file.
-
-#### Scenario: Clean domain packages
-- **WHEN** no domain file imports Spring or `jakarta.persistence` and `./gradlew konsist` runs
-- **THEN** the command succeeds
-
-#### Scenario: Spring import in a domain package
-- **WHEN** a file under `com.plcoding.cardigan.board.domain` imports `org.springframework.stereotype.Component` and `./gradlew konsist` runs
-- **THEN** the command fails and names that file
-
 ### Requirement: One command runs all static analysis
 `./gradlew staticAnalysis` SHALL run detekt for every analyzed module and the Konsist checks. Both SHALL run even when the other fails. The command SHALL fail when either found something and succeed only when both are clean.
 
