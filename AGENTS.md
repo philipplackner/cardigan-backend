@@ -175,7 +175,8 @@ app/src/
 | A test class that starts a Spring context or a container | Annotate it (or its base class) with `@Tag("integration")`, so mutation testing leaves it out |
 | A new module in detekt | Apply `alias(libs.plugins.convention.detekt)` (`cardigan.detekt`) in its `build.gradle.kts`. Nothing else |
 | A custom detekt rule | `:tooling` `src/main/kotlin/com/plcoding/cardigan/tooling/detekt`, added to `CardiganRuleSetProvider` and activated under `cardigan` in `config/detekt/detekt.yml`. Its tests go in `:tooling` `src/test` |
-| An architecture check | A Konsist test in `:tooling` `src/test/kotlin/com/plcoding/cardigan/tooling/konsist` |
+| An architecture check | A Konsist test in `:tooling` `src/test/kotlin/com/plcoding/cardigan/tooling/konsist`, reading its scope from `CheckedSources` |
+| A new module's source folders | `src/main/kotlin` and `src/test/kotlin`, each with a `.gitkeep` while it has no Kotlin file. The Konsist folder guard fails without them |
 
 ---
 
@@ -354,7 +355,14 @@ Static analysis:
 - Use the full task names. The `:tooling` tests and the Konsist checks run only when `:tooling:test` (or `tooling:test`), `konsist`, `:tooling:konsist` or `staticAnalysis` is requested literally. An abbreviation such as `./gradlew tooling:tes` skips them.
 - detekt uses its default rules plus the `cardigan` rule set from `:tooling`, with one shared config, `config/detekt/detekt.yml`, which holds only overrides. Rules that duplicate ktlint are off there. There is no baseline, so existing findings are reported, and any finding fails the run. `detekt` runs the type-resolution task of every source set (`detektMain`, `detektTest`, `detektTestFixtures`).
 - `cardigan:NoMockingLibraries` reports every import from `org.mockito` or `io.mockk` in test and test-fixture sources. Suppress it with `@Suppress("cardigan:NoMockingLibraries")`.
-- The Konsist check fails when a file in a `domain` package in the main or test-fixture sources of `:common`, `:user` or `:board` imports from `org.springframework` or `jakarta.persistence`.
+- The Konsist checks read the main, test and testFixtures sources of `:app`, `:common`, `:user` and `:board`. They fail on any of these:
+  - Domain allowlist: a file in a `domain` package (main and testFixtures) imports anything except `kotlin`, `java`, its own module's domain packages and `com.plcoding.cardigan.common.domain`. `:board` may also import `com.ibm.icu`.
+  - Layer imports: an `api` package in main sources imports an `infra` package, `jakarta.persistence`, Spring Data, Spring JDBC, `java.sql`, `org.springframework.web.client` or `org.springframework.web.service`. A `service` package in main sources imports an `infra` or `api` package.
+  - DTO shape and naming: a top-level declaration in an `api.dto` package isn't a data class, an enum class or a direct `PatchRequest` subclass, or its name doesn't end in `Dto` or `Request`. A non-private class named `*Dto` or `*Request` lives outside an `api.dto` package (the abstract `PatchRequest` is exempt).
+  - Test packages: a test or testFixtures file's package holds no main file of the same module. Exempt are the module's root package, `<module root>.fake` and `com.plcoding.cardigan.testapi` in `:app`.
+  - Source-set guards: a subproject lacks `src/main/kotlin` or `src/test/kotlin`, or the checked sources have no Kotlin file for main and test of a checked module or for testFixtures of `:common` and `:user`.
+- These rules are enforced only by `./gradlew konsist` and `./gradlew staticAnalysis`. `build` and CI don't check domain imports.
+- Konsist sees only import directives. A fully qualified reference without an import isn't caught.
 - `staticAnalysis` runs detekt and the Konsist checks even when one of them fails, and fails at the end with one message when either found something. It doesn't run ktlint.
 - Reports: HTML and SARIF per source set in `<module>/build/reports/detekt/` (build-logic: `build-logic/convention/build/reports/detekt/`), the merged SARIF in `build/reports/detekt/merge.sarif`, and the Konsist results in `tooling/build/reports/tests/konsist/`. They are also written when detekt fails.
 - New modules opt in to detekt with `alias(libs.plugins.convention.detekt)`. `:tooling` doesn't take part in coverage or mutation testing.

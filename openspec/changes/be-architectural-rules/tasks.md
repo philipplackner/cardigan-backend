@@ -33,8 +33,8 @@ Every group ends with `./gradlew build` and `./gradlew konsist` passing, then a 
 
 ## 6. Documentation
 
-- [ ] 6.1 Update the Static analysis section of `CLAUDE.md`: replace the bullet on the domain Konsist check with a short list of the checks (domain allowlist, api and service imports, DTO shape and naming, test packages, source-set guards), state that the domain rule is enforced only by `./gradlew konsist`, and add an "Where does X go?" note that a new module needs `src/main/kotlin` and `src/test/kotlin` (with `.gitkeep` when empty); verify the text matches the spec and `./gradlew staticAnalysis` runs as documented
-- [ ] 6.2 Commit, e.g. `docs: describe the konsist architecture checks`
+- [x] 6.1 Update the Static analysis section of `CLAUDE.md`: replace the bullet on the domain Konsist check with a short list of the checks (domain allowlist, api and service imports, DTO shape and naming, test packages, source-set guards), state that the domain rule is enforced only by `./gradlew konsist`, and add an "Where does X go?" note that a new module needs `src/main/kotlin` and `src/test/kotlin` (with `.gitkeep` when empty); verify the text matches the spec and `./gradlew staticAnalysis` runs as documented
+- [x] 6.2 Commit, e.g. `docs: describe the konsist architecture checks`
 
 ## 7. Integration check
 
