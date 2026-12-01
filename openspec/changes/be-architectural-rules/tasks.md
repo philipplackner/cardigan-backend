@@ -28,8 +28,8 @@ Every group ends with `./gradlew build` and `./gradlew konsist` passing, then a 
 
 ## 5. Test-package rule
 
-- [ ] 5.1 Add `TestPackageTest`; verify `./gradlew konsist` passes, then plant a `:board` test file in `com.plcoding.cardigan.board.services` and a `:user` test file in `com.plcoding.cardigan.board.service`, and see each fail naming the file; confirm the module root packages, `<module>.fake` and `:app` `testapi` produce no finding; revert each
-- [ ] 5.2 Fix any violation found in existing code, one commit per fix; then commit, e.g. `build(tooling): check test packages exist in main`
+- [x] 5.1 Add `TestPackageTest`; verify `./gradlew konsist` passes, then plant a `:board` test file in `com.plcoding.cardigan.board.services` and a `:user` test file in `com.plcoding.cardigan.board.service`, and see each fail naming the file; confirm the module root packages, `<module>.fake` and `:app` `testapi` produce no finding; revert each
+- [x] 5.2 Fix any violation found in existing code, one commit per fix; then commit, e.g. `build(tooling): check test packages exist in main`
 
 ## 6. Documentation
 
