@@ -18,8 +18,8 @@ Every group ends with `./gradlew build` and `./gradlew konsist` passing, then a 
 
 ## 3. Layer rules
 
-- [ ] 3.1 Add `LayerImportsTest` with the api rule and the service rule; verify `./gradlew konsist` passes, then plant a `BoardEntity` import in a board controller, a Spring Data import in user api, a `RestClient` import in board api, a user infra import in user service and a `BoardDto` import in board service, and see each fail naming the file; revert each
-- [ ] 3.2 Fix any violation found in existing code, one commit per fix; then commit, e.g. `build(tooling): check api and service layer imports`
+- [x] 3.1 Add `LayerImportsTest` with the api rule and the service rule; verify `./gradlew konsist` passes, then plant a `BoardEntity` import in a board controller, a Spring Data import in user api, a `RestClient` import in board api, a user infra import in user service and a `BoardDto` import in board service, and see each fail naming the file; revert each
+- [x] 3.2 Fix any violation found in existing code, one commit per fix; then commit, e.g. `build(tooling): check api and service layer imports`
 
 ## 4. DTO rules
 
