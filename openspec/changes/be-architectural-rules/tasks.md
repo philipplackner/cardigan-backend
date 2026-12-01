@@ -4,10 +4,10 @@ Every group ends with `./gradlew build` and `./gradlew konsist` passing, then a 
 
 ## 1. Shared scope and source-set guards
 
-- [ ] 1.1 Add `CheckedSources` in `tooling/src/test/kotlin/com/plcoding/cardigan/tooling/konsist/` with the checked modules (`app`, `common`, `user`, `board`), per-source-set scopes and the expected scope pairs, as described in design.md; verify `./gradlew :tooling:compileTestKotlin` passes
-- [ ] 1.2 In `tooling/build.gradle.kts`, extend the `konsist` task: `checkedSources` input adds `app/src`, new `moduleFolders` input with every subproject's `src`, and system properties for the root folder and the subproject directories; verify `./gradlew konsist --dry-run` still lists only the konsist task and `./gradlew build --dry-run` doesn't run it
-- [ ] 1.3 Add `SourceSetTest` with the folder guard and the scope guard; verify `./gradlew konsist` passes, then temporarily rename `board/src/test/kotlin` (the folder guard fails naming `:board` and `src/test/kotlin`); temporarily move every file out of `user/src/test/kotlin` and leave only a `.gitkeep` (the folder guard reports nothing; only the scope guard fails, naming `:user` and `test`); temporarily rename `common/src/testFixtures` (the scope guard fails naming `:common` and `testFixtures`); revert each
-- [ ] 1.4 Commit, e.g. `build(tooling): add konsist source-set guards`
+- [x] 1.1 Add `CheckedSources` in `tooling/src/test/kotlin/com/plcoding/cardigan/tooling/konsist/` with the checked modules (`app`, `common`, `user`, `board`), per-source-set scopes and the expected scope pairs, as described in design.md; verify `./gradlew :tooling:compileTestKotlin` passes
+- [x] 1.2 In `tooling/build.gradle.kts`, extend the `konsist` task: `checkedSources` input adds `app/src`, new `moduleFolders` input with every subproject's `src`, and system properties for the root folder and the subproject directories; verify `./gradlew konsist --dry-run` still lists only the konsist task and `./gradlew build --dry-run` doesn't run it
+- [x] 1.3 Add `SourceSetTest` with the folder guard and the scope guard; verify `./gradlew konsist` passes, then temporarily rename `board/src/test/kotlin` (the folder guard fails naming `:board` and `src/test/kotlin`); temporarily move every file out of `user/src/test/kotlin` and leave only a `.gitkeep` (the folder guard reports nothing; only the scope guard fails, naming `:user` and `test`); temporarily rename `common/src/testFixtures` (the scope guard fails naming `:common` and `testFixtures`); revert each
+- [x] 1.4 Commit, e.g. `build(tooling): add konsist source-set guards`
 
 ## 2. Domain allowlist
 

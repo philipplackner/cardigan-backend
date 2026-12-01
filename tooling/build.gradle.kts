@@ -49,10 +49,21 @@ tasks.register<Test>("konsist") {
             .output.classesDirs
     classpath = sourceSets.test.get().output + konsistRuntimeClasspath
     filter.includeTestsMatching(konsistPackage)
+    val rootDir = rootProject.layout.projectDirectory
+    val moduleDirs = rootProject.subprojects.map { it.projectDir }.sorted()
     inputs
-        .files(listOf("common", "user", "board").map { rootProject.layout.projectDirectory.dir("$it/src") })
+        .files(listOf("app", "common", "user", "board").map { rootDir.dir("$it/src") })
         .withPathSensitivity(PathSensitivity.RELATIVE)
         .withPropertyName("checkedSources")
+    inputs
+        .files(moduleDirs.map { it.resolve("src") })
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("moduleFolders")
+    systemProperty("cardigan.rootDir", rootDir.asFile.absolutePath)
+    systemProperty(
+        "cardigan.moduleDirs",
+        moduleDirs.joinToString(",") { it.relativeTo(rootDir.asFile).invariantSeparatorsPath },
+    )
     val requestedTasks = gradle.startParameter.taskNames
     val staticAnalysis = requestedTasks.any { it == "staticAnalysis" || it == ":staticAnalysis" }
     val requested = staticAnalysis || requestedTasks.any { it == "konsist" || it == ":tooling:konsist" }
