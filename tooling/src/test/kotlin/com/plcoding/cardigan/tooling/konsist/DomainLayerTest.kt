@@ -1,29 +1,29 @@
 package com.plcoding.cardigan.tooling.konsist
 
-import com.lemonappdev.konsist.api.Konsist
+import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
 import com.lemonappdev.konsist.api.verify.assertFalse
+import com.plcoding.cardigan.tooling.konsist.CheckedSources.isInLayer
+import com.plcoding.cardigan.tooling.konsist.CheckedSources.isUnder
+import com.plcoding.cardigan.tooling.konsist.CheckedSources.modulePackage
 import org.junit.jupiter.api.Test
 
 class DomainLayerTest {
     @Test
-    fun `domain packages import nothing from Spring or jakarta persistence`() {
-        Konsist
-            .scopeFromModules(checkedModules)
-            .files
-            .filter { it.sourceSetName in checkedSourceSets }
-            .filter { file ->
-                file.packagee
-                    ?.name
-                    ?.split('.')
-                    ?.contains("domain") == true
-            }.assertFalse { file ->
-                file.imports.any { import -> forbiddenImportPrefixes.any { import.name.startsWith(it) } }
+    fun `domain packages import only kotlin, java, their own domain and the common domain`() {
+        CheckedSources.mainAndTestFixtures.files
+            .filter { it.isInLayer("domain") }
+            .assertFalse { file ->
+                val allowed = allowedPrefixes(file)
+                file.imports.any { import -> allowed.none { import.name.isUnder(it) } }
             }
     }
 
-    private companion object {
-        val checkedModules = listOf("common", "user", "board")
-        val checkedSourceSets = setOf("main", "testFixtures")
-        val forbiddenImportPrefixes = listOf("org.springframework.", "jakarta.persistence.")
-    }
+    private fun allowedPrefixes(file: KoFileDeclaration): List<String> =
+        buildList {
+            add("kotlin")
+            add("java")
+            add("${modulePackage(file.moduleName)}.domain")
+            add("${CheckedSources.ROOT_PACKAGE}.common.domain")
+            if (file.moduleName == "board") add("com.ibm.icu")
+        }
 }

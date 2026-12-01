@@ -11,10 +11,10 @@ Every group ends with `./gradlew build` and `./gradlew konsist` passing, then a 
 
 ## 2. Domain allowlist
 
-- [ ] 2.1 Rewrite `tooling/.../konsist/DomainLayerTest.kt` as the allowlist from `specs/architecture-rules` using `CheckedSources`; verify `./gradlew konsist` passes, then plant each spec scenario one at a time (Spring import in board domain, `tools.jackson` in user domain model, user infra import in user domain, user domain import in board domain, `com.ibm.icu` in user domain) and see the run fail naming the file; revert each
-- [ ] 2.2 Delete `board/src/test/kotlin/com/plcoding/cardigan/board/domain/DomainLayerTest.kt` and `DomainImportsTest.kt`; verify `./gradlew :board:test` passes and no other file referenced them
-- [ ] 2.3 Fix any violation the allowlist finds in existing code, one commit per fix; verify `./gradlew konsist` passes
-- [ ] 2.4 Commit, e.g. `build(tooling): check domain imports against an allowlist`
+- [x] 2.1 Rewrite `tooling/.../konsist/DomainLayerTest.kt` as the allowlist from `specs/architecture-rules` using `CheckedSources`; verify `./gradlew konsist` passes, then plant each spec scenario one at a time (Spring import in board domain, `tools.jackson` in user domain model, user infra import in user domain, user domain import in board domain, `com.ibm.icu` in user domain) and see the run fail naming the file; revert each
+- [x] 2.2 Delete `board/src/test/kotlin/com/plcoding/cardigan/board/domain/DomainLayerTest.kt` and `DomainImportsTest.kt`; verify `./gradlew :board:test` passes and no other file referenced them
+- [x] 2.3 Fix any violation the allowlist finds in existing code, one commit per fix; verify `./gradlew konsist` passes
+- [x] 2.4 Commit, e.g. `build(tooling): check domain imports against an allowlist`
 
 ## 3. Layer rules
 
