@@ -69,7 +69,11 @@ class LongCommentDetektRunTest {
                     }
                 }.build()
 
-        val result = DetektProvider.load().get(spec).run()
+        val result =
+            DetektProvider
+                .load()
+                .get(spec)
+                .run()
 
         val error = result.error
         if (error != null && error !is IssuesFound) {
@@ -80,7 +84,9 @@ class LongCommentDetektRunTest {
             .sortedWith(compareBy({ it.fileName() }, { it.location.source.line }))
     }
 
-    private fun Issue.fileName(): String = location.path.fileName.toString()
+    private fun Issue.fileName(): String =
+        location.path.fileName
+            .toString()
 
     private companion object {
         // Gradle runs the tests with the module directory, `tooling/`, as working directory.

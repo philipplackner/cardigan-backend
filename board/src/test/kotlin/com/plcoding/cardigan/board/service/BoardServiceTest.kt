@@ -74,7 +74,11 @@ class BoardServiceTest {
     fun `same key for another owner is accepted`() {
         service.create(ann, "Roadmap", "CRD")
 
-        assertThat(service.create(bob, "Roadmap", "CRD").board.key).isEqualTo("CRD")
+        assertThat(
+            service
+                .create(bob, "Roadmap", "CRD")
+                .board.key,
+        ).isEqualTo("CRD")
     }
 
     @Test
@@ -82,7 +86,11 @@ class BoardServiceTest {
         val first = service.create(ann, "Roadmap", "CRD").board
         service.delete(ann, first.id)
 
-        assertThat(service.create(ann, "Again", "CRD").board.id).isNotEqualTo(first.id)
+        assertThat(
+            service
+                .create(ann, "Again", "CRD")
+                .board.id,
+        ).isNotEqualTo(first.id)
     }
 
     @Test
@@ -148,8 +156,12 @@ class BoardServiceTest {
         columns.save(created.columns[2].copy(position = 0))
         columns.save(created.columns[0].copy(position = 2))
 
-        assertThat(service.get(ann, created.board.id).columns.map { it.name })
-            .containsExactly("Done", "In progress", "To do")
+        assertThat(
+            service
+                .get(ann, created.board.id)
+                .columns
+                .map { it.name },
+        ).containsExactly("Done", "In progress", "To do")
     }
 
     @Test

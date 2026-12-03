@@ -28,7 +28,10 @@ tasks.test {
 
 // Same settings as KtlintConventionPlugin, which build-logic can't apply to itself.
 ktlint {
-    version.set(libs.versions.ktlint.asProvider())
+    version.set(
+        libs.versions.ktlint
+            .asProvider(),
+    )
     outputToConsole.set(true)
     verbose.set(true)
     ignoreFailures.set(false)
@@ -39,7 +42,10 @@ ktlint {
     kotlinScriptAdditionalPaths {
         include(fileTree(rootDir) { include("settings.gradle.kts") })
     }
-    val buildDir = layout.buildDirectory.get().asFile
+    val buildDir =
+        layout.buildDirectory
+            .get()
+            .asFile
     filter {
         exclude { it.file.startsWith(buildDir) }
     }

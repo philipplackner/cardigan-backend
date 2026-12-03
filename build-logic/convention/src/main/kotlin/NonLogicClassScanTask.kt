@@ -41,10 +41,17 @@ abstract class NonLogicClassScanTask : DefaultTask() {
         val names =
             classDirs.files
                 .filter { it.isDirectory }
-                .flatMap { dir -> dir.walk().filter { it.isFile && it.name.endsWith(".class") }.toList() }
-                .mapNotNull { file -> readAnnotatedClassName(file) }
+                .flatMap { dir ->
+                    dir
+                        .walk()
+                        .filter { it.isFile && it.name.endsWith(".class") }
+                        .toList()
+                }.mapNotNull { file -> readAnnotatedClassName(file) }
                 .sorted()
-        patterns.get().asFile.writeText(names.flatMap { listOf(it, "$it$*") }.joinToString("\n"))
+        patterns
+            .get()
+            .asFile
+            .writeText(names.flatMap { listOf(it, "$it$*") }.joinToString("\n"))
     }
 
     private fun readAnnotatedClassName(file: File): String? =
@@ -157,7 +164,10 @@ private class ClassFileHeader(
                 input.skipBytes(2)
                 skipElementValue(input, utf8)
             }
-            return descriptor.removePrefix("L").removeSuffix(";").replace('/', '.')
+            return descriptor
+                .removePrefix("L")
+                .removeSuffix(";")
+                .replace('/', '.')
         }
 
         private fun skipElementValue(

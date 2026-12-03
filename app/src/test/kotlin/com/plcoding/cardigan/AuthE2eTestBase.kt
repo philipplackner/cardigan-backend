@@ -89,7 +89,11 @@ abstract class AuthE2eTestBase : E2eTest() {
 
     /** The value of the refresh cookie this response sets. */
     protected val HttpResult.refreshCookie: String
-        get() = setCookies.single().substringBefore(';').removePrefix("$COOKIE_NAME=")
+        get() =
+            setCookies
+                .single()
+                .substringBefore(';')
+                .removePrefix("$COOKIE_NAME=")
 
     protected fun HttpResult.assertStatus(expected: Int): HttpResult {
         assertThat(status, "status of $body").isEqualTo(expected)
@@ -103,7 +107,11 @@ abstract class AuthE2eTestBase : E2eTest() {
 
     /** Asserts the one `Set-Cookie` header with every agreed attribute and returns the cookie value. */
     protected fun HttpResult.assertRefreshCookie(maxAge: Long = THIRTY_DAYS_IN_SECONDS): String {
-        val parts = setCookies.single().split(";").map { it.trim() }
+        val parts =
+            setCookies
+                .single()
+                .split(";")
+                .map { it.trim() }
         val (name, value) = parts.first().split("=", limit = 2)
         val attributes = parts.drop(1)
         assertThat(name).isEqualTo(COOKIE_NAME)

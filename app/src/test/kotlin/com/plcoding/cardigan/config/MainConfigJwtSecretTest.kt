@@ -26,7 +26,10 @@ class MainConfigJwtSecretTest {
         assumeTrue(System.getenv("JWT_SECRET") == null)
 
         assertFailure {
-            SpringApplicationBuilder(JwtOnlyConfig::class.java).web(WebApplicationType.NONE).run().close()
+            SpringApplicationBuilder(JwtOnlyConfig::class.java)
+                .web(WebApplicationType.NONE)
+                .run()
+                .close()
         }
 
         assertThat(output.all).contains("JWT_SECRET is missing")

@@ -45,14 +45,21 @@ class AuthDtoMappersTest {
 
     @Test
     fun `email lowercasing doesn't depend on the default locale`() {
-        val default = java.util.Locale.getDefault()
-        java.util.Locale.setDefault(java.util.Locale.forLanguageTag("tr-TR"))
+        val default =
+            java.util.Locale
+                .getDefault()
+        java.util.Locale
+            .setDefault(
+                java.util.Locale
+                    .forLanguageTag("tr-TR"),
+            )
         try {
             assertThat(
                 LoginRequest("INFO@EXAMPLE.COM", "pw", "BODY").toCredentials().email,
             ).isEqualTo("info@example.com")
         } finally {
-            java.util.Locale.setDefault(default)
+            java.util.Locale
+                .setDefault(default)
         }
     }
 

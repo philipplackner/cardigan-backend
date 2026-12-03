@@ -19,7 +19,12 @@ class SecureRandomRefreshTokenGeneratorTest {
 
     @Test
     fun `token decodes to 32 bytes`() {
-        assertThat(Base64.getUrlDecoder().decode(generator.generate()).size).isEqualTo(32)
+        assertThat(
+            Base64
+                .getUrlDecoder()
+                .decode(generator.generate())
+                .size,
+        ).isEqualTo(32)
     }
 
     @Test

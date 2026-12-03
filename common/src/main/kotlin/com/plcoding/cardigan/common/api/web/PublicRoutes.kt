@@ -27,7 +27,10 @@ class PublicRouteRegistry(
     publicRoutes: ObjectProvider<PublicRoutes>,
 ) {
     val routes: List<PublicRoute> by lazy {
-        publicRoutes.orderedStream().toList().flatMap { it.routes }
+        publicRoutes
+            .orderedStream()
+            .toList()
+            .flatMap { it.routes }
     }
 
     fun isPublic(request: HttpServletRequest): Boolean =

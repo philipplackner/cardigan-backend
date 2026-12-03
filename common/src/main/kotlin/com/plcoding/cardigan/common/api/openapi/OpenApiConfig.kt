@@ -23,7 +23,10 @@ class OpenApiConfig {
             .components(
                 Components().addSecuritySchemes(
                     BEARER_AUTH,
-                    SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT"),
+                    SecurityScheme()
+                        .type(SecurityScheme.Type.HTTP)
+                        .scheme("bearer")
+                        .bearerFormat("JWT"),
                 ),
             )
 

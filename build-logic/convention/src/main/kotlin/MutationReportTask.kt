@@ -54,7 +54,10 @@ abstract class MutationReportTask : DefaultTask() {
         val total = perModule.map { it.second }.fold(MutationCounts(0, 0, 0), MutationCounts::plus)
         if (total.total == 0L) {
             // The aggregate task is skipped then, so a report left from an earlier run would be stale.
-            combinedReportDir.get().asFile.deleteRecursively()
+            combinedReportDir
+                .get()
+                .asFile
+                .deleteRecursively()
         }
         mutationSummary(perModule, htmlReportPath.get()).forEach(logger::lifecycle)
 

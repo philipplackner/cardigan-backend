@@ -15,7 +15,10 @@ class KtlintConventionPlugin : Plugin<Project> {
         with(target) {
             pluginManager.apply("org.jlleitschuh.gradle.ktlint")
 
-            val buildDir = layout.buildDirectory.get().asFile
+            val buildDir =
+                layout.buildDirectory
+                    .get()
+                    .asFile
             extensions.configure<KtlintExtension> {
                 version.set(libs.version("ktlint"))
                 outputToConsole.set(true)

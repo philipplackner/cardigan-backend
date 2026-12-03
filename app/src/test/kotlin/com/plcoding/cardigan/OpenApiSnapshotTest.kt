@@ -91,7 +91,12 @@ class OpenApiSnapshotTest
 
         @Test
         fun `no test endpoint is documented`() {
-            assertThat(document.map("paths").keys.filter { it.startsWith("/api/v1/test") }).isEmpty()
+            assertThat(
+                document
+                    .map("paths")
+                    .keys
+                    .filter { it.startsWith("/api/v1/test") },
+            ).isEmpty()
         }
 
         @Test
@@ -112,12 +117,21 @@ class OpenApiSnapshotTest
 
         @Test
         fun `current user operation`() {
-            val operation = document.map("paths").map("/api/v1/users/me").map("get")
+            val operation =
+                document
+                    .map("paths")
+                    .map("/api/v1/users/me")
+                    .map("get")
 
             assertThat(operation["operationId"]).isEqualTo("getCurrentUser")
             assertThat(operation["tags"]).isEqualTo(listOf("Users"))
             assertThat(operation["security"]).isEqualTo(listOf(mapOf("bearerAuth" to emptyList<String>())))
-            assertThat(operation.map("responses").keys.sorted()).containsExactly("200", "401", "500")
+            assertThat(
+                operation
+                    .map("responses")
+                    .keys
+                    .sorted(),
+            ).containsExactly("200", "401", "500")
             assertThat(operation.map("responses").map("401")["description"] as String).doesNotContain("INTERNAL_ERROR")
             assertThat(operation.map("responses").map("401")["description"]).isEqualTo("Error codes: UNAUTHENTICATED")
             assertThat(operation.map("responses").map("500")["description"]).isEqualTo("Error codes: INTERNAL_ERROR")
@@ -192,7 +206,12 @@ class OpenApiSnapshotTest
             assertThat(boards.map("post").responseSchema("201")).isEqualTo("BoardDto")
             assertThat(board.map("get").responseSchema("200")).isEqualTo("BoardDto")
             assertThat(board.map("patch").responseSchema("200")).isEqualTo("BoardDto")
-            assertThat(board.map("delete").map("responses").map("204")["content"]).isNull()
+            assertThat(
+                board
+                    .map("delete")
+                    .map("responses")
+                    .map("204")["content"],
+            ).isNull()
             assertThat(boards.map("post").requestSchema()).isEqualTo("CreateBoardRequest")
             assertThat(board.map("patch").requestSchema()).isEqualTo("UpdateBoardRequest")
 
@@ -202,10 +221,18 @@ class OpenApiSnapshotTest
             assertSchema("CreateBoardRequest", required = setOf("name", "key"))
             assertSchema("UpdateBoardRequest", properties = setOf("name"), required = emptySet())
             assertThat(schema("BoardDto").map("properties").map("id")["format"]).isEqualTo("uuid")
-            assertThat(schema("BoardDto").map("properties").map("columns").map("items"))
-                .isEqualTo(mapOf("\$ref" to "#/components/schemas/ColumnDto"))
-            assertThat(schema("BoardListDto").map("properties").map("boards").map("items"))
-                .isEqualTo(mapOf("\$ref" to "#/components/schemas/BoardSummaryDto"))
+            assertThat(
+                schema("BoardDto")
+                    .map("properties")
+                    .map("columns")
+                    .map("items"),
+            ).isEqualTo(mapOf("\$ref" to "#/components/schemas/ColumnDto"))
+            assertThat(
+                schema("BoardListDto")
+                    .map("properties")
+                    .map("boards")
+                    .map("items"),
+            ).isEqualTo(mapOf("\$ref" to "#/components/schemas/BoardSummaryDto"))
         }
 
         @Test
@@ -286,7 +313,11 @@ class OpenApiSnapshotTest
                     .values
                     .single()
                     .let { (it as Map<*, *>)["schema"] as Map<*, *> }["\$ref"] as String
-            val schema = document.map("components").map("schemas").map(ref.substringAfterLast('/'))
+            val schema =
+                document
+                    .map("components")
+                    .map("schemas")
+                    .map(ref.substringAfterLast('/'))
 
             assertThat((schema["required"] as List<*>).toSet()).isEqualTo(setOf("id", "email", "createdAt"))
             val properties = schema.map("properties")
@@ -314,8 +345,12 @@ class OpenApiSnapshotTest
 
         @Test
         fun `bearer security scheme is declared`() {
-            assertThat(document.map("components").map("securitySchemes").map("bearerAuth"))
-                .isEqualTo(mapOf("type" to "http", "scheme" to "bearer", "bearerFormat" to "JWT"))
+            assertThat(
+                document
+                    .map("components")
+                    .map("securitySchemes")
+                    .map("bearerAuth"),
+            ).isEqualTo(mapOf("type" to "http", "scheme" to "bearer", "bearerFormat" to "JWT"))
         }
 
         @Test
@@ -348,7 +383,11 @@ class OpenApiSnapshotTest
             val schemas = document.map("components").map("schemas")
 
             listOf("LabelDto", "CreateLabelRequest", "UpdateLabelRequest").forEach { name ->
-                val color = schemas.map(name).map("properties").map("color")
+                val color =
+                    schemas
+                        .map(name)
+                        .map("properties")
+                        .map("color")
                 assertThat(color, name).isEqualTo(mapOf("type" to "string", "enum" to LABEL_COLORS))
             }
             assertThat(schemas.keys.filter { it.contains("Color") }).isEmpty()
@@ -380,7 +419,10 @@ class OpenApiSnapshotTest
                 (label["required"] as List<*>).toSet(),
             ).isEqualTo(setOf("id", "name", "color", "createdAt", "updatedAt"))
             assertThat(label.map("properties").keys).isEqualTo(setOf("id", "name", "color", "createdAt", "updatedAt"))
-            label.map("properties").values.forEach { assertThat((it as Map<*, *>)["nullable"]).isNull() }
+            label
+                .map("properties")
+                .values
+                .forEach { assertThat((it as Map<*, *>)["nullable"]).isNull() }
             assertThat(label.map("properties").map("id")["format"]).isEqualTo("uuid")
             assertThat(schemas.map("LabelListDto")["required"]).isEqualTo(listOf("labels"))
             assertThat(
@@ -415,7 +457,11 @@ class OpenApiSnapshotTest
             assertThat(delete.map("204")["content"]).isNull()
         }
 
-        private fun schema(name: String): Map<String, Any?> = document.map("components").map("schemas").map(name)
+        private fun schema(name: String): Map<String, Any?> =
+            document
+                .map("components")
+                .map("schemas")
+                .map(name)
 
         private fun assertSchema(
             name: String,
@@ -442,11 +488,18 @@ class OpenApiSnapshotTest
             ).substringAfterLast('/')
 
         private fun Map<String, Any?>.requestSchema(): String =
-            (map("requestBody").map("content").map("application/json").map("schema")["\$ref"] as String)
-                .substringAfterLast('/')
+            (
+                map("requestBody")
+                    .map("content")
+                    .map("application/json")
+                    .map("schema")["\$ref"] as String
+            ).substringAfterLast('/')
 
         private fun operations(): List<Map<String, Any?>> =
-            document.map("paths").values.flatMap { item -> (item as Map<*, *>).values.map { it.asStringMap() } }
+            document
+                .map("paths")
+                .values
+                .flatMap { item -> (item as Map<*, *>).values.map { it.asStringMap() } }
 
         private fun listValuedTypes(node: Any?): List<Any?> =
             when (node) {

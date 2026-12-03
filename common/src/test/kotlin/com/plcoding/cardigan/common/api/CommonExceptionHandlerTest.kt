@@ -81,7 +81,9 @@ class CommonExceptionHandlerTest {
         ) = Unit
     }
 
-    private val handle = Endpoints::class.java.declaredMethods.single { it.name == "handle" }
+    private val handle =
+        Endpoints::class.java.declaredMethods
+            .single { it.name == "handle" }
     private val pathParameter = MethodParameter(handle, 0)
     private val queryParameter = MethodParameter(handle, 1)
     private val bodyParameter = MethodParameter(handle, 2)
@@ -360,7 +362,13 @@ class CommonExceptionHandlerTest {
 
         val response =
             LogCapture(CommonExceptionHandler::class.java).use { logs ->
-                handle(ex).also { assertThat(logs.errors.single().throwableProxy).isNotNull() }
+                handle(ex).also {
+                    assertThat(
+                        logs.errors
+                            .single()
+                            .throwableProxy,
+                    ).isNotNull()
+                }
             }
 
         assertProblem(response, ErrorCode.INTERNAL_ERROR)

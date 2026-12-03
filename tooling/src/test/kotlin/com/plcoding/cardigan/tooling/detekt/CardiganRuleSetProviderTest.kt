@@ -21,8 +21,10 @@ class CardiganRuleSetProviderTest {
 
         assertThat(provider.ruleSetId).isEqualTo(RuleSetId("cardigan"))
         assertThat(ruleSet.id).isEqualTo(RuleSetId("cardigan"))
-        assertThat(ruleSet.rules.values.map { it(Config.empty)::class })
-            .containsExactlyInAnyOrder(NoMockingLibraries::class, NoKotlinResult::class, LongComment::class)
+        assertThat(
+            ruleSet.rules.values
+                .map { it(Config.empty)::class },
+        ).containsExactlyInAnyOrder(NoMockingLibraries::class, NoKotlinResult::class, LongComment::class)
     }
 
     // tests.md: be-detekt-konsist C13

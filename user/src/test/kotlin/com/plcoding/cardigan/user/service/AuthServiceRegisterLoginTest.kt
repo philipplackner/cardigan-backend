@@ -29,7 +29,9 @@ class AuthServiceRegisterLoginTest : AuthServiceTestBase() {
     fun `register stores a lowercased email and the password hash`() {
         val issued = service.register(credentials("  Ann@Example.com "))
 
-        val user = users.users.values.single()
+        val user =
+            users.users.values
+                .single()
         assertThat(user.email).isEqualTo("ann@example.com")
         assertThat(user.passwordHash).isEqualTo(FakePasswordHasher.hashOf(password))
         assertThat(user.createdAt).isEqualTo(start)
@@ -41,8 +43,12 @@ class AuthServiceRegisterLoginTest : AuthServiceTestBase() {
     fun `register creates one session with one token expiring in 30 days`() {
         val issued = register(transport = COOKIE)
 
-        val session = sessions.sessions.values.single()
-        val token = refreshTokens.tokens.values.single()
+        val session =
+            sessions.sessions.values
+                .single()
+        val token =
+            refreshTokens.tokens.values
+                .single()
         assertThat(session.userId).isEqualTo(issued.user.id)
         assertThat(session.transport).isEqualTo(COOKIE)
         assertThat(session.createdAt).isEqualTo(start)
@@ -221,12 +227,24 @@ class AuthServiceRegisterLoginTest : AuthServiceTestBase() {
             }
 
         assertThat(sessions.active).hasSize(20)
-        assertThat(sessions.active.map { it.userId }.toSet()).isEqualTo(setOf(registered.user.id))
+        assertThat(
+            sessions.active
+                .map { it.userId }
+                .toSet(),
+        ).isEqualTo(setOf(registered.user.id))
         assertThat(logins.map { it.tokens.refreshToken }.toSet()).hasSize(20)
         assertThat(logins.map { sessionOf(it.tokens.refreshToken).id }.toSet()).hasSize(20)
         assertThat(
-            refreshed(logins.first().tokens.refreshToken).refreshToken,
-        ).isNotEqualTo(logins.first().tokens.refreshToken)
+            refreshed(
+                logins
+                    .first()
+                    .tokens.refreshToken,
+            ).refreshToken,
+        ).isNotEqualTo(
+            logins
+                .first()
+                .tokens.refreshToken,
+        )
     }
 
     @Test
@@ -294,7 +312,11 @@ class AuthServiceRegisterLoginTest : AuthServiceTestBase() {
     fun `login returns the stored user object's data, not the submitted email`() {
         val registered = service.register(credentials("Ann@Example.com"))
 
-        assertThat(service.login(credentials("ANN@EXAMPLE.COM")).user.email).isEqualTo("ann@example.com")
+        assertThat(
+            service
+                .login(credentials("ANN@EXAMPLE.COM"))
+                .user.email,
+        ).isEqualTo("ann@example.com")
         assertThat(users.findById(registered.user.id)).isSameInstanceAs(registered.user)
     }
 

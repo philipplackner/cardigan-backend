@@ -77,7 +77,11 @@ class LabelControllerTest {
         val updated = controller.updateLabel(UpdateLabelRequest().apply { color = "RED" }, bug.id)
 
         assertThat(updated).isEqualTo(bug.copy(color = LabelColorDto.RED, updatedAt = clock.instant()))
-        assertThat(labels.all.single().color).isEqualTo(LabelColor.RED)
+        assertThat(
+            labels.all
+                .single()
+                .color,
+        ).isEqualTo(LabelColor.RED)
     }
 
     @Test

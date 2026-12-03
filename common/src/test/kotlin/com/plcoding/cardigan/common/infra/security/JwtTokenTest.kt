@@ -45,7 +45,14 @@ class JwtTokenTest {
         algorithm: JWSAlgorithm = JWSAlgorithm.HS256,
         signingSecret: ByteArray = secret,
     ): String {
-        val jwt = SignedJWT(JWSHeader(algorithm), JWTClaimsSet.Builder().apply(claims).build())
+        val jwt =
+            SignedJWT(
+                JWSHeader(algorithm),
+                JWTClaimsSet
+                    .Builder()
+                    .apply(claims)
+                    .build(),
+            )
         jwt.sign(MACSigner(signingSecret))
         return jwt.serialize()
     }

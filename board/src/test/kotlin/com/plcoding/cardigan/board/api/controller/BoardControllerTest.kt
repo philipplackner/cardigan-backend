@@ -85,7 +85,11 @@ class BoardControllerTest {
         controller.createBoard(CreateBoardRequest("Other", "OTH"))
         signIn(ann)
 
-        val summary = controller.listBoards().boards.single()
+        val summary =
+            controller
+                .listBoards()
+                .boards
+                .single()
 
         assertThat(summary.id).isEqualTo(created.id)
         assertThat(summary.name).isEqualTo("Roadmap")

@@ -67,7 +67,8 @@ class FakeSessionRepository(
             }
         ended.forEach { session ->
             sessions.remove(session.id)
-            tokens.tokens.values.removeIf { it.sessionId == session.id }
+            tokens.tokens.values
+                .removeIf { it.sessionId == session.id }
         }
         return ended.size
     }

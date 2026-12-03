@@ -107,7 +107,11 @@ abstract class E2eTest {
 
     protected lateinit var client: RestTestClient
 
-    private val httpClient: HttpClient = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()
+    private val httpClient: HttpClient =
+        HttpClient
+            .newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
+            .build()
 
     protected val baseUrl: String get() = "http://localhost:$port"
 
@@ -117,7 +121,11 @@ abstract class E2eTest {
         clock.set(START)
         // The clock was just set back, and a rate limit bucket never refills while the clock is behind it.
         authRateLimiter.clear()
-        client = RestTestClient.bindToServer().baseUrl(baseUrl).build()
+        client =
+            RestTestClient
+                .bindToServer()
+                .baseUrl(baseUrl)
+                .build()
     }
 
     /** Registers a user and logs in over HTTP. Returns the user and the access token of the login. */
@@ -139,7 +147,10 @@ abstract class E2eTest {
     protected fun tokenWithoutUser(userId: UUID = UUID.randomUUID()): String = accessTokenIssuer.issue(userId).token
 
     protected fun authenticatedClient(token: String): RestTestClient =
-        client.mutate().defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer $token").build()
+        client
+            .mutate()
+            .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer $token")
+            .build()
 
     protected fun call(
         method: HttpMethod,
@@ -161,7 +172,10 @@ abstract class E2eTest {
         return HttpResult(
             status = result.status.value(),
             headers = result.responseHeaders,
-            body = result.responseBodyContent?.toString(Charsets.UTF_8).orEmpty(),
+            body =
+                result.responseBodyContent
+                    ?.toString(Charsets.UTF_8)
+                    .orEmpty(),
         )
     }
 
@@ -188,7 +202,10 @@ abstract class E2eTest {
         headers.forEach { (name, value) -> builder.header(name, value) }
         val response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString())
         val responseHeaders = HttpHeaders()
-        response.headers().map().forEach { (name, values) -> responseHeaders.addAll(name, values) }
+        response
+            .headers()
+            .map()
+            .forEach { (name, values) -> responseHeaders.addAll(name, values) }
         return HttpResult(response.statusCode(), responseHeaders, response.body())
     }
 

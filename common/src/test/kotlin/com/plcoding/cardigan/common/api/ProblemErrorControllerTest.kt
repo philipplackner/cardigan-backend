@@ -21,7 +21,10 @@ class ProblemErrorControllerTest {
     }
 
     private fun codeFor(request: MockHttpServletRequest): String? =
-        controller.error(request).body!!.properties!!["code"] as String?
+        controller
+            .error(request)
+            .body!!
+            .properties!!["code"] as String?
 
     @Test
     fun `direct call without an error is ROUTE_NOT_FOUND`() {

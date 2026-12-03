@@ -61,7 +61,11 @@ class ColumnE2eTest : BoardApiE2eTest() {
         assertThat(result.status).isEqualTo(201)
         assertThat(result.json()["name"]).isEqualTo("Review")
         assertThat(result.json()["position"]).isEqualTo(3)
-        assertThat(board.columns.map { it.id }.contains(result.json().id)).isEqualTo(false)
+        assertThat(
+            board.columns
+                .map { it.id }
+                .contains(result.json().id),
+        ).isEqualTo(false)
     }
 
     @Test
@@ -151,7 +155,12 @@ class ColumnE2eTest : BoardApiE2eTest() {
 
         assertThat(result.status).isEqualTo(200)
         assertThat(result.json().keys).isEqualTo(setOf("columns"))
-        assertThat(result.json().columns.namesAndPositions()).containsExactly("C" to 0, "A" to 1, "B" to 2)
+        assertThat(
+            result
+                .json()
+                .columns
+                .namesAndPositions(),
+        ).containsExactly("C" to 0, "A" to 1, "B" to 2)
         assertThat(getBoard(token, board.id).columns).isEqualTo(result.json().columns)
     }
 
@@ -161,7 +170,12 @@ class ColumnE2eTest : BoardApiE2eTest() {
 
         val result = move(token, board.id, board.column("A").id, 2)
 
-        assertThat(result.json().columns.namesAndPositions()).containsExactly("B" to 0, "C" to 1, "A" to 2)
+        assertThat(
+            result
+                .json()
+                .columns
+                .namesAndPositions(),
+        ).containsExactly("B" to 0, "C" to 1, "A" to 2)
     }
 
     @Test
@@ -226,7 +240,9 @@ class ColumnE2eTest : BoardApiE2eTest() {
     @Test
     fun `only column can't move to position 1`() {
         val board = createBoard(token)
-        board.columns.drop(1).forEach { delete("/api/v1/boards/${board.id}/columns/${it.id}", token) }
+        board.columns
+            .drop(1)
+            .forEach { delete("/api/v1/boards/${board.id}/columns/${it.id}", token) }
 
         assertThat(move(token, board.id, board.columns[0].id, 1).singleFieldError())
             .isEqualTo(mapOf("field" to "position", "code" to "OUT_OF_RANGE", "min" to 0, "max" to 0))
@@ -248,7 +264,9 @@ class ColumnE2eTest : BoardApiE2eTest() {
     @Test
     fun `delete of the only column leaves an empty columns array`() {
         val board = createBoard(token)
-        board.columns.drop(1).forEach { delete("/api/v1/boards/${board.id}/columns/${it.id}", token) }
+        board.columns
+            .drop(1)
+            .forEach { delete("/api/v1/boards/${board.id}/columns/${it.id}", token) }
 
         assertThat(delete("/api/v1/boards/${board.id}/columns/${board.columns[0].id}", token).status).isEqualTo(204)
         assertThat(getBoard(token, board.id)["columns"]).isEqualTo(emptyList<Any>())

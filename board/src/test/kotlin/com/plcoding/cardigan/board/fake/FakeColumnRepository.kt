@@ -18,7 +18,9 @@ class FakeColumnRepository : ColumnRepository {
     ): Column? = columns[id]?.takeIf { it.boardId == boardId }
 
     override fun findAllByBoardId(boardId: UUID): List<Column> =
-        columns.values.filter { it.boardId == boardId }.sortedBy { it.position }
+        columns.values
+            .filter { it.boardId == boardId }
+            .sortedBy { it.position }
 
     override fun countByBoardId(boardId: UUID): Int = columns.values.count { it.boardId == boardId }
 

@@ -73,4 +73,7 @@ class BcryptPasswordHasher internal constructor(
 }
 
 internal fun retryAfterSeconds(waitTimeout: Duration): Long =
-    waitTimeout.plusNanos(999_999_999).toSeconds().coerceAtLeast(1)
+    waitTimeout
+        .plusNanos(999_999_999)
+        .toSeconds()
+        .coerceAtLeast(1)

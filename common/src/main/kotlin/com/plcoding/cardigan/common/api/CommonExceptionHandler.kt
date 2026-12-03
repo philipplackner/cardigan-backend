@@ -78,7 +78,10 @@ class CommonExceptionHandler : ResponseEntityExceptionHandler() {
                 }
 
                 is MethodArgumentNotValidException -> {
-                    validationFailed(ex.bindingResult.allErrors.mapNotNull { it.constraintViolation() })
+                    validationFailed(
+                        ex.bindingResult.allErrors
+                            .mapNotNull { it.constraintViolation() },
+                    )
                 }
 
                 is HandlerMethodValidationException -> {

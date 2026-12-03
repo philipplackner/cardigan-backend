@@ -52,7 +52,9 @@ class WireFormatE2eTest : E2eTest() {
 
         assertThat(result.status).isEqualTo(200)
         assertThat(
-            result.headers.headerNames().filter { it.startsWith("Access-Control-Allow", ignoreCase = true) },
+            result.headers
+                .headerNames()
+                .filter { it.startsWith("Access-Control-Allow", ignoreCase = true) },
         ).isEmpty()
     }
 
@@ -75,7 +77,9 @@ class WireFormatE2eTest : E2eTest() {
                 )
 
             assertThat(
-                result.headers.headerNames().filter { it.startsWith("Access-Control-Allow", ignoreCase = true) },
+                result.headers
+                    .headerNames()
+                    .filter { it.startsWith("Access-Control-Allow", ignoreCase = true) },
             ).isEmpty()
         }
     }

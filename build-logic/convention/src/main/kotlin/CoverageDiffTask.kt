@@ -65,7 +65,9 @@ abstract class CoverageDiffTask
                         "--exclude-newer",
                         excludeNewer.get(),
                         "diff-cover==${diffCoverVersion.get()}",
-                        xmlReport.get().asFile.absolutePath,
+                        xmlReport
+                            .get()
+                            .asFile.absolutePath,
                         "--compare-branch=${compareBranch.get()}",
                         "--include-untracked",
                         "--format",

@@ -109,7 +109,11 @@ class RequestSizeLimitFilterTest {
     fun `declared length at the limit passes and the whole body can be read`() {
         val request = passThrough(declaredRequest(LIMIT))
 
-        assertThat(request.inputStream.readAllBytes().size).isEqualTo(LIMIT)
+        assertThat(
+            request.inputStream
+                .readAllBytes()
+                .size,
+        ).isEqualTo(LIMIT)
     }
 
     @Test
@@ -128,14 +132,23 @@ class RequestSizeLimitFilterTest {
     fun `a path with its own limit uses it`() {
         val request = passThrough(declaredRequest(IMPORT_LIMIT, IMPORT_PATH))
 
-        assertThat(request.inputStream.readAllBytes().size).isEqualTo(IMPORT_LIMIT)
+        assertThat(
+            request.inputStream
+                .readAllBytes()
+                .size,
+        ).isEqualTo(IMPORT_LIMIT)
     }
 
     @Test
     fun `the path limit is looked up without the context path`() {
         val request = declaredRequest(IMPORT_LIMIT, "/ctx$IMPORT_PATH").apply { contextPath = "/ctx" }
 
-        assertThat(passThrough(request).inputStream.readAllBytes().size).isEqualTo(IMPORT_LIMIT)
+        assertThat(
+            passThrough(request)
+                .inputStream
+                .readAllBytes()
+                .size,
+        ).isEqualTo(IMPORT_LIMIT)
     }
 
     @Test

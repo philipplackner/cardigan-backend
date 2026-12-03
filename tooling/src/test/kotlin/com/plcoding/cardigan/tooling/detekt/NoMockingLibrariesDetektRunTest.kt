@@ -313,7 +313,11 @@ class NoMockingLibrariesDetektRunTest {
                     }
                 }.build()
 
-        val result = DetektProvider.load().get(spec).run()
+        val result =
+            DetektProvider
+                .load()
+                .get(spec)
+                .run()
 
         val error = result.error
         if (error != null && error !is IssuesFound) {
@@ -324,7 +328,9 @@ class NoMockingLibrariesDetektRunTest {
             .filter { it.ruleInstance.ruleSetId == RuleSetId("cardigan") && it.ruleInstance.id == "NoMockingLibraries" }
     }
 
-    private fun Issue.fileName(): String = location.path.fileName.toString()
+    private fun Issue.fileName(): String =
+        location.path.fileName
+            .toString()
 
     private fun Issue.line(): Int = location.source.line
 

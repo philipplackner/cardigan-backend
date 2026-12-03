@@ -55,11 +55,18 @@ class ColumnControllerTest {
     @AfterEach
     fun clear() = signOut()
 
-    private fun columnId(name: String): UUID = board.columns.single { it.name == name }.id
+    private fun columnId(name: String): UUID =
+        board.columns
+            .single { it.name == name }
+            .id
 
     private fun rename(name: String?) = UpdateColumnRequest().apply { this.name = name }
 
-    private fun names() = boardService.get(ann, boardId).columns.map { it.name to it.position }
+    private fun names() =
+        boardService
+            .get(ann, boardId)
+            .columns
+            .map { it.name to it.position }
 
     @Test
     fun `create returns the new column at the end of the board`() {
@@ -71,7 +78,11 @@ class ColumnControllerTest {
             prop(ColumnDto::createdAt).isEqualTo(clock.instant())
             prop(ColumnDto::updatedAt).isEqualTo(clock.instant())
         }
-        assertThat(column.id).isEqualTo(columns.all.single { it.name == "Review" }.id)
+        assertThat(column.id).isEqualTo(
+            columns.all
+                .single { it.name == "Review" }
+                .id,
+        )
     }
 
     @Test

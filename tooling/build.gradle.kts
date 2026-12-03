@@ -33,10 +33,14 @@ val konsistPackage = "com.plcoding.cardigan.tooling.konsist.*"
 tasks.test {
     filter.excludeTestsMatching(konsistPackage)
     inputs
-        .files(rootProject.layout.projectDirectory.file("config/detekt/detekt.yml"))
-        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .files(
+            rootProject.layout.projectDirectory
+                .file("config/detekt/detekt.yml"),
+        ).withPathSensitivity(PathSensitivity.RELATIVE)
         .withPropertyName("detektConfig")
-    val requested = gradle.startParameter.taskNames.any { it == ":tooling:test" || it == "tooling:test" }
+    val requested =
+        gradle.startParameter.taskNames
+            .any { it == ":tooling:test" || it == "tooling:test" }
     onlyIf("only runs when :tooling:test is requested") { requested }
 }
 
@@ -47,10 +51,15 @@ tasks.register<Test>("konsist") {
         sourceSets.test
             .get()
             .output.classesDirs
-    classpath = sourceSets.test.get().output + konsistRuntimeClasspath
+    classpath = sourceSets.test
+        .get()
+        .output + konsistRuntimeClasspath
     filter.includeTestsMatching(konsistPackage)
     val rootDir = rootProject.layout.projectDirectory
-    val moduleDirs = rootProject.subprojects.map { it.projectDir }.sorted()
+    val moduleDirs =
+        rootProject.subprojects
+            .map { it.projectDir }
+            .sorted()
     inputs
         .files(listOf("app", "common", "user", "board").map { rootDir.dir("$it/src") })
         .withPathSensitivity(PathSensitivity.RELATIVE)

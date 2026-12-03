@@ -77,7 +77,8 @@ class CardiganOpenApiCustomizer(
         buildMap {
             handlerMapping.getObject().handlerMethods.forEach { (info, handler) ->
                 info.patternValues.forEach { pattern ->
-                    info.methodsCondition.methods.forEach { method -> put("${method.name} $pattern", handler) }
+                    info.methodsCondition.methods
+                        .forEach { method -> put("${method.name} $pattern", handler) }
                 }
             }
         }
@@ -134,11 +135,20 @@ class CardiganOpenApiCustomizer(
         requestClass: Class<*>,
         schema: Schema<*>,
     ) {
-        val fields = requestClass.declaredFields.filterNot { Modifier.isStatic(it.modifiers) }.associateBy { it.name }
-        schema.required = fields.values.filter { it.isAnnotationPresent(Required::class.java) }.map { it.name }
+        val fields =
+            requestClass.declaredFields
+                .filterNot { Modifier.isStatic(it.modifiers) }
+                .associateBy { it.name }
+        schema.required =
+            fields.values
+                .filter { it.isAnnotationPresent(Required::class.java) }
+                .map { it.name }
         schema.properties.orEmpty().toMap().forEach { (name, property) ->
             // swagger-core wraps a reference to a named enum in allOf. Clients get the plain reference.
-            val reference = property.allOf?.singleOrNull()?.`$ref`
+            val reference =
+                property.allOf
+                    ?.singleOrNull()
+                    ?.`$ref`
             if (reference != null) {
                 schema.properties[name] = Schema<Any>().`$ref`(reference)
                 return@forEach
@@ -163,11 +173,18 @@ class CardiganOpenApiCustomizer(
         schema: Schema<*>,
     ) {
         val constructor = responseClass.kotlin.primaryConstructor ?: return
-        schema.required = constructor.parameters.filterNot { it.type.isMarkedNullable }.mapNotNull { it.name }
+        schema.required =
+            constructor.parameters
+                .filterNot { it.type.isMarkedNullable }
+                .mapNotNull { it.name }
         // A property that is left out when it has no value is never sent as null.
         responseClass.declaredFields
             .filter { it.getAnnotation(JsonInclude::class.java)?.value == JsonInclude.Include.NON_NULL }
-            .forEach { field -> schema.properties?.get(field.name)?.nullable = null }
+            .forEach { field ->
+                schema.properties
+                    ?.get(field.name)
+                    ?.nullable = null
+            }
     }
 
     private fun applyConstraintFormats(
@@ -202,7 +219,9 @@ class CardiganOpenApiCustomizer(
 
                 is Class<*> -> {
                     if (!type.name.startsWith(APP_PACKAGE) || type.isEnum || !found.add(type)) return
-                    type.declaredFields.filterNot { Modifier.isStatic(it.modifiers) }.forEach { visit(it.genericType) }
+                    type.declaredFields
+                        .filterNot { Modifier.isStatic(it.modifiers) }
+                        .forEach { visit(it.genericType) }
                 }
             }
         }

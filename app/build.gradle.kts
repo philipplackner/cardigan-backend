@@ -31,7 +31,10 @@ tasks.register<Test>("updateOpenApiSnapshot") {
         sourceSets.test
             .get()
             .output.classesDirs
-    classpath = sourceSets.test.get().runtimeClasspath
+    classpath =
+        sourceSets.test
+            .get()
+            .runtimeClasspath
     useJUnitPlatform()
     filter { includeTestsMatching("com.plcoding.cardigan.OpenApiSnapshotTest.generated*") }
     systemProperty("openapi.update", "true")

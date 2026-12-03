@@ -55,9 +55,19 @@ class BoardConcurrencyIntegrationTest : BoardIntegrationTest() {
 
         assertThat(results.filterIsInstance<Outcome.Success<*>>()).hasSize(1)
         assertThat(
-            results.filterIsInstance<Outcome.Failure>().single().exception,
+            results
+                .filterIsInstance<Outcome.Failure>()
+                .single()
+                .exception,
         ).isInstanceOf<BoardKeyAlreadyUsedException>()
-        val board = boardService.get(owner, boardService.list(owner).single().id)
+        val board =
+            boardService.get(
+                owner,
+                boardService
+                    .list(owner)
+                    .single()
+                    .id,
+            )
         assertThat(board.names()).containsExactly("To do" to 0, "In progress" to 1, "Done" to 2)
         assertThat(board.board.updatedAt).isEqualTo(board.columns.maxOf { it.updatedAt })
         assertThat(storedBoards()).isEqualTo(1)
@@ -66,7 +76,10 @@ class BoardConcurrencyIntegrationTest : BoardIntegrationTest() {
 
     @Test
     fun `ten simultaneous column creates fill the positions 0 to 12, each once`() {
-        val boardId = boardService.create(owner, "Roadmap", "CRD").board.id
+        val boardId =
+            boardService
+                .create(owner, "Roadmap", "CRD")
+                .board.id
 
         val results =
             race(
@@ -128,7 +141,10 @@ class BoardConcurrencyIntegrationTest : BoardIntegrationTest() {
 
     @RepeatedTest(15)
     fun `column create racing a board delete leaves no orphan column`() {
-        val boardId = boardService.create(owner, "Roadmap", "CRD").board.id
+        val boardId =
+            boardService
+                .create(owner, "Roadmap", "CRD")
+                .board.id
 
         val (create, delete) =
             race(
@@ -148,8 +164,14 @@ class BoardConcurrencyIntegrationTest : BoardIntegrationTest() {
 
     @Test
     fun `write waits for a held lock on its board, a write on another board does not`() {
-        val x = boardService.create(owner, "X", "XX").board.id
-        val y = boardService.create(owner, "Y", "YY").board.id
+        val x =
+            boardService
+                .create(owner, "X", "XX")
+                .board.id
+        val y =
+            boardService
+                .create(owner, "Y", "YY")
+                .board.id
         val lock = holdBoardLock(x)
 
         val createInX = executor.submit(Callable { columnService.create(owner, x, "Review") })
@@ -158,7 +180,11 @@ class BoardConcurrencyIntegrationTest : BoardIntegrationTest() {
         assertThat(createInY.get(10, TimeUnit.SECONDS).position).isEqualTo(3)
         assertFailure { createInX.get(700, TimeUnit.MILLISECONDS) }.isInstanceOf<TimeoutException>()
         assertThat(createInX.isDone).isFalse()
-        assertThat(boardService.get(owner, x).columns.size).isEqualTo(3)
+        assertThat(
+            boardService
+                .get(owner, x)
+                .columns.size,
+        ).isEqualTo(3)
 
         tick()
         lock.release()
@@ -182,7 +208,11 @@ class BoardConcurrencyIntegrationTest : BoardIntegrationTest() {
         assertThat(storedBoards()).isEqualTo(0)
         assertThat(storedColumns()).isEqualTo(0)
         failingColumns.reset()
-        assertThat(boardService.create(owner, "Roadmap", "CRD").columns.size).isEqualTo(3)
+        assertThat(
+            boardService
+                .create(owner, "Roadmap", "CRD")
+                .columns.size,
+        ).isEqualTo(3)
     }
 
     @Test
@@ -204,7 +234,11 @@ class BoardConcurrencyIntegrationTest : BoardIntegrationTest() {
 
         assertThat(storedColumns()).isEqualTo(3)
         assertThat(boardService.get(owner, kept.board.id)).isEqualTo(kept)
-        assertThat(boardService.create(owner, "Again", "CRD").board.key).isEqualTo("CRD")
+        assertThat(
+            boardService
+                .create(owner, "Again", "CRD")
+                .board.key,
+        ).isEqualTo("CRD")
     }
 
     @Test

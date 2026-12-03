@@ -37,8 +37,14 @@ class ValidTextValidator : ConstraintValidator<ValidText, String> {
         context.reject(
             FieldViolation(
                 code = code,
-                min = annotation.min.toLong().takeIf { code == FieldErrorCode.TOO_SHORT },
-                max = annotation.max.toLong().takeIf { code == FieldErrorCode.TOO_LONG },
+                min =
+                    annotation.min
+                        .toLong()
+                        .takeIf { code == FieldErrorCode.TOO_SHORT },
+                max =
+                    annotation.max
+                        .toLong()
+                        .takeIf { code == FieldErrorCode.TOO_LONG },
             ),
         )
         return false

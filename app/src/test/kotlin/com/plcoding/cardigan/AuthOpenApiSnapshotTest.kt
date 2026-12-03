@@ -34,7 +34,10 @@ class AuthOpenApiSnapshotTest {
         map("responses").mapValues { (_, response) -> response.asStringMap()["description"] }
 
     private fun Map<String, Any?>.schemaOf(status: String): Any? =
-        map("responses").map(status).map("content").map("application/json")["schema"]
+        map("responses")
+            .map(status)
+            .map("content")
+            .map("application/json")["schema"]
 
     private val bodyErrors =
         mapOf(
@@ -85,7 +88,10 @@ class AuthOpenApiSnapshotTest {
         )
         assertThat(operation.schemaOf("201")).isEqualTo(ref("AuthSessionDto"))
         assertThat(
-            operation.map("requestBody").map("content").map("application/json")["schema"],
+            operation
+                .map("requestBody")
+                .map("content")
+                .map("application/json")["schema"],
         ).isEqualTo(ref("RegisterRequest"))
     }
 
@@ -99,7 +105,10 @@ class AuthOpenApiSnapshotTest {
         )
         assertThat(operation.schemaOf("200")).isEqualTo(ref("AuthSessionDto"))
         assertThat(
-            operation.map("requestBody").map("content").map("application/json")["schema"],
+            operation
+                .map("requestBody")
+                .map("content")
+                .map("application/json")["schema"],
         ).isEqualTo(ref("LoginRequest"))
     }
 
@@ -111,7 +120,10 @@ class AuthOpenApiSnapshotTest {
             .isEqualTo(mapOf("200" to "OK", "401" to "Error codes: INVALID_REFRESH_TOKEN") + bodyErrors)
         assertThat(operation.schemaOf("200")).isEqualTo(ref("AuthTokensDto"))
         assertThat(
-            operation.map("requestBody").map("content").map("application/json")["schema"],
+            operation
+                .map("requestBody")
+                .map("content")
+                .map("application/json")["schema"],
         ).isEqualTo(ref("RefreshRequest"))
     }
 
@@ -122,7 +134,10 @@ class AuthOpenApiSnapshotTest {
         assertThat(operation.responseDescriptions()).isEqualTo(mapOf("204" to "No Content") + bodyErrors)
         assertThat(operation.map("responses").map("204")["content"]).isNull()
         assertThat(
-            operation.map("requestBody").map("content").map("application/json")["schema"],
+            operation
+                .map("requestBody")
+                .map("content")
+                .map("application/json")["schema"],
         ).isEqualTo(ref("LogoutRequest"))
     }
 
@@ -170,10 +185,16 @@ class AuthOpenApiSnapshotTest {
         assertThat(schemas.map("RefreshRequest")["required"]).isEqualTo(listOf("refreshTokenTransport"))
         assertThat(schemas.map("LogoutRequest")["required"]).isEqualTo(listOf("refreshTokenTransport"))
         assertThat(
-            schemas.map("RefreshRequest").map("properties").keys,
+            schemas
+                .map("RefreshRequest")
+                .map("properties")
+                .keys,
         ).isEqualTo(setOf("refreshToken", "refreshTokenTransport"))
         assertThat(
-            schemas.map("LogoutRequest").map("properties").keys,
+            schemas
+                .map("LogoutRequest")
+                .map("properties")
+                .keys,
         ).isEqualTo(setOf("refreshToken", "refreshTokenTransport"))
         listOf("RegisterRequest", "LoginRequest", "RefreshRequest", "LogoutRequest").forEach { name ->
             val properties = schemas.map(name).map("properties")

@@ -80,7 +80,9 @@ class KoverReportConventionPlugin : Plugin<Project> {
                 val selected =
                     parseModuleSelection(
                         MODULES_PROPERTY,
-                        target.providers.gradleProperty(MODULES_PROPERTY).orNull,
+                        target.providers
+                            .gradleProperty(MODULES_PROPERTY)
+                            .orNull,
                         optedInPaths.keys,
                     )
                 if (selected.size < optedInPaths.size) {

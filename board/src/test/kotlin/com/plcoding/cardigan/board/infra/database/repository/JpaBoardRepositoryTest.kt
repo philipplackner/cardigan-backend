@@ -53,7 +53,11 @@ class JpaBoardRepositoryTest : BoardPersistenceTest() {
 
         boards.lockByIdAndOwner(board.id, board.ownerId)
 
-        assertThat(entityManager.entityManager.createNativeQuery("SHOW lock_timeout").singleResult).isEqualTo("5s")
+        assertThat(
+            entityManager.entityManager
+                .createNativeQuery("SHOW lock_timeout")
+                .singleResult,
+        ).isEqualTo("5s")
     }
 
     @Test

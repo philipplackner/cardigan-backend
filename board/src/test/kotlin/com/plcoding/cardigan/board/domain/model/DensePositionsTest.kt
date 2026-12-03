@@ -54,7 +54,10 @@ class DensePositionsTest {
 
     @Test
     fun `value that wraps to a valid Int is out of range`() {
-        val wrapsToOne = BigInteger.TWO.pow(32).add(BigInteger.ONE)
+        val wrapsToOne =
+            BigInteger.TWO
+                .pow(32)
+                .add(BigInteger.ONE)
 
         assertThat(wrapsToOne.toInt()).isEqualTo(1)
         assertFailure { requireInRange("position", wrapsToOne, 3) }.isInstanceOf<FieldOutOfRangeException>()

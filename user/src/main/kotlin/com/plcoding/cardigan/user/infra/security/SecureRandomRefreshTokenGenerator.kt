@@ -12,7 +12,10 @@ class SecureRandomRefreshTokenGenerator : RefreshTokenGenerator {
 
     override fun generate(): String {
         val bytes = ByteArray(TOKEN_BYTES).also(random::nextBytes)
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        return Base64
+            .getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(bytes)
     }
 
     private companion object {

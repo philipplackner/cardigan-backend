@@ -147,7 +147,12 @@ class BoardE2eTest : BoardApiE2eTest() {
     fun `request language is ignored for the default column names`() {
         val result = createRaw("""{"name":"Roadmap","key":"CRD"}""", headers = mapOf("Accept-Language" to "de"))
 
-        assertThat(result.json().columns.map { it["name"] }).containsExactly("To do", "In progress", "Done")
+        assertThat(
+            result
+                .json()
+                .columns
+                .map { it["name"] },
+        ).containsExactly("To do", "In progress", "Done")
     }
 
     @Test
@@ -301,7 +306,12 @@ class BoardE2eTest : BoardApiE2eTest() {
         val result = call(HttpMethod.GET, "/api/v1/boards/${board.id}", token)
 
         assertThat(result.status).isEqualTo(200)
-        assertThat(result.json().columns.namesAndPositions()).containsExactly(
+        assertThat(
+            result
+                .json()
+                .columns
+                .namesAndPositions(),
+        ).containsExactly(
             "Done" to 0,
             "To do" to 1,
             "In progress" to 2,
@@ -497,8 +507,15 @@ class BoardE2eTest : BoardApiE2eTest() {
         val keys = ('A'..'Z').flatMap { first -> ('A'..'Z').map { second -> "$first$second" } }.iterator()
         val board =
             generateSequence { createBoard(token, key = keys.next()) }
-                .first { board -> board.id.split('-').any { it.startsWith('0') } }
-        val shortForm = board.id.split('-').joinToString("-") { it.trimStart('0').ifEmpty { "0" } }
+                .first { board ->
+                    board.id
+                        .split('-')
+                        .any { it.startsWith('0') }
+                }
+        val shortForm =
+            board.id
+                .split('-')
+                .joinToString("-") { it.trimStart('0').ifEmpty { "0" } }
 
         assertThat(UUID.fromString(shortForm).toString()).isEqualTo(board.id)
         call(HttpMethod.GET, "/api/v1/boards/$shortForm", token).assertProblem(ErrorCode.NOT_FOUND)

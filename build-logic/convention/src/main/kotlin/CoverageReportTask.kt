@@ -75,7 +75,11 @@ abstract class CoverageReportTask : DefaultTask() {
                 setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
                 setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
             }
-        val root = factory.newDocumentBuilder().parse(file).documentElement
+        val root =
+            factory
+                .newDocumentBuilder()
+                .parse(file)
+                .documentElement
         val nodes = root.childNodes
         return (0 until nodes.length)
             .map { nodes.item(it) }

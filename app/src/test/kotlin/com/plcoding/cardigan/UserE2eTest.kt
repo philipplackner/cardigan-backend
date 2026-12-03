@@ -23,7 +23,10 @@ class UserE2eTest : E2eTest() {
 
         assertThat(body).isEqualTo(
             mapOf(
-                "id" to user.id.toString().lowercase(),
+                "id" to
+                    user.id
+                        .toString()
+                        .lowercase(),
                 "email" to "ann@example.com",
                 "createdAt" to "2026-11-15T09:15:30.123Z",
             ),

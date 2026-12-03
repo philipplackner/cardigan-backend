@@ -96,7 +96,12 @@ class LongComment(
                 .removePrefix("/*")
                 .removeSuffix("*/")
                 .lines()
-                .map { it.trim().removePrefix("*").trim() }
+                .map {
+                    it
+                        .trim()
+                        .removePrefix("*")
+                        .trim()
+                }
         }
 
     private companion object {

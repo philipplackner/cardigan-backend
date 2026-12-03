@@ -16,7 +16,10 @@ internal data class SarifFinding(
          * `defaultConfiguration.level` of its rule, and `warning` when the rule has none, as the SARIF spec says.
          */
         fun of(sarif: Map<*, *>): List<SarifFinding> =
-            (sarif["runs"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().flatMap(::runFindings)
+            (sarif["runs"] as? List<*>)
+                .orEmpty()
+                .filterIsInstance<Map<*, *>>()
+                .flatMap(::runFindings)
 
         private fun runFindings(run: Map<*, *>): List<SarifFinding> {
             val tool = run["tool"] as? Map<*, *>

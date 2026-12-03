@@ -23,7 +23,14 @@ class KoverConventionPlugin : Plugin<Project> {
                     }
                     instrumentation {
                         // Other Test tasks, such as :app:updateOpenApiSnapshot, write files and must never run for coverage.
-                        disabledForTestTasks.addAll(provider { tasks.withType<Test>().names.filter { it != "test" } })
+                        disabledForTestTasks.addAll(
+                            provider {
+                                tasks
+                                    .withType<Test>()
+                                    .names
+                                    .filter { it != "test" }
+                            },
+                        )
                     }
                 }
                 reports {

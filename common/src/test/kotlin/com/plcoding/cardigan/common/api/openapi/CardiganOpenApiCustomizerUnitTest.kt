@@ -117,7 +117,9 @@ class CardiganOpenApiCustomizerUnitTest {
         method: RequestMethod,
         vararg paths: String,
     ) {
-        val javaMethod = handler.javaClass.declaredMethods.single { it.name == name }
+        val javaMethod =
+            handler.javaClass.declaredMethods
+                .single { it.name == name }
         handlerMapping.registerMapping(
             RequestMappingInfo
                 .paths(*paths)
@@ -239,7 +241,11 @@ class CardiganOpenApiCustomizerUnitTest {
     private fun OpenAPI.operation(
         path: String,
         method: PathItem.HttpMethod,
-    ): Operation = paths.getValue(path).readOperationsMap().getValue(method)
+    ): Operation =
+        paths
+            .getValue(path)
+            .readOperationsMap()
+            .getValue(method)
 
     private fun Operation.errorDescriptions(): Map<String, String> =
         responses.filterKeys { it != "200" }.mapValues { it.value.description }
@@ -266,7 +272,11 @@ class CardiganOpenApiCustomizerUnitTest {
 
         assertThat(properties.getValue("ownerId").format).isEqualTo("uuid")
         assertThat(properties.getValue("name").format).isNull()
-        assertThat(properties.getValue("labelIds").items.format).isEqualTo("uuid")
+        assertThat(
+            properties
+                .getValue("labelIds")
+                .items.format,
+        ).isEqualTo("uuid")
         assertThat(properties.getValue("color").enum).isEqualTo(listOf("RED", "GREEN"))
         assertThat(properties.getValue("name").enum).isNull()
         assertThat(properties.getValue("position").minimum).isEqualTo(BigDecimal.ZERO)
@@ -278,12 +288,20 @@ class CardiganOpenApiCustomizerUnitTest {
     fun `list items without @ValidUuid get no format`() {
         val properties = customized(gadgetDocument()).schema("CreateGadgetRequest").properties
 
-        assertThat(properties.getValue("tags").items.format).isNull()
+        assertThat(
+            properties
+                .getValue("tags")
+                .items.format,
+        ).isNull()
     }
 
     @Test
     fun `request enum wrapped in allOf becomes a plain reference`() {
-        val shape = customized(widgetDocument()).schema("CreateWidgetRequest").properties.getValue("shape")
+        val shape =
+            customized(widgetDocument())
+                .schema("CreateWidgetRequest")
+                .properties
+                .getValue("shape")
 
         assertThat(shape.`$ref`).isEqualTo("#/components/schemas/WidgetShapeDto")
         assertThat(shape.allOf).isNull()
@@ -309,7 +327,12 @@ class CardiganOpenApiCustomizerUnitTest {
     fun `response properties are required unless nullable in Kotlin`() {
         val document = customized(widgetDocument())
 
-        assertThat(document.schema("WidgetDto").required.toSet()).isEqualTo(setOf("id", "name", "createdAt"))
+        assertThat(
+            document
+                .schema("WidgetDto")
+                .required
+                .toSet(),
+        ).isEqualTo(setOf("id", "name", "createdAt"))
         assertThat(
             document
                 .schema("WidgetDto")
@@ -321,7 +344,11 @@ class CardiganOpenApiCustomizerUnitTest {
 
     @Test
     fun `response property left out when null is not nullable`() {
-        val secret = customized(widgetDocument()).schema("WidgetDto").properties.getValue("secret")
+        val secret =
+            customized(widgetDocument())
+                .schema("WidgetDto")
+                .properties
+                .getValue("secret")
 
         assertThat(secret.nullable).isNull()
     }
@@ -346,7 +373,11 @@ class CardiganOpenApiCustomizerUnitTest {
         val schema = customized(gadgetDocument()).schema("GadgetEchoDto")
 
         assertThat(schema.required).isEqualTo(listOf("text"))
-        assertThat(schema.properties.getValue("note").nullable).isNull()
+        assertThat(
+            schema.properties
+                .getValue("note")
+                .nullable,
+        ).isNull()
     }
 
     @Test
@@ -358,7 +389,10 @@ class CardiganOpenApiCustomizerUnitTest {
     fun `operation with a body documents transport errors, defaults and ApiErrors`() {
         val operation = customized(widgetDocument()).operation("/api/v1/widgets", PathItem.HttpMethod.POST)
 
-        assertThat(operation.responses.keys.toList()).containsExactly("200", "400", "401", "404", "413", "415", "500")
+        assertThat(
+            operation.responses.keys
+                .toList(),
+        ).containsExactly("200", "400", "401", "404", "413", "415", "500")
         assertThat(operation.errorDescriptions()).isEqualTo(
             mapOf(
                 "400" to "Error codes: VALIDATION_FAILED, MALFORMED_REQUEST",
@@ -378,7 +412,10 @@ class CardiganOpenApiCustomizerUnitTest {
                 widgetDocument(),
             ).operation("/api/v1/widgets", PathItem.HttpMethod.POST).responses.getValue("400")
 
-        assertThat(response.content.keys.toList()).containsExactly("application/problem+json")
+        assertThat(
+            response.content.keys
+                .toList(),
+        ).containsExactly("application/problem+json")
         assertThat(
             response.content
                 .getValue("application/problem+json")
@@ -438,7 +475,10 @@ class CardiganOpenApiCustomizerUnitTest {
         )
         assertThat(document.operation("/api/v10/things", PathItem.HttpMethod.GET).security).isNull()
         assertThat(
-            document.operation("/health", PathItem.HttpMethod.GET).errorDescriptions().keys,
+            document
+                .operation("/health", PathItem.HttpMethod.GET)
+                .errorDescriptions()
+                .keys,
         ).isEqualTo(setOf("500"))
     }
 
@@ -462,12 +502,17 @@ class CardiganOpenApiCustomizerUnitTest {
 
         val problem = document.schema("Problem")
         assertThat(
-            problem.properties.keys.toList(),
+            problem.properties.keys
+                .toList(),
         ).containsExactly("type", "title", "status", "detail", "code", "fieldErrors")
         assertThat(
             problem.required.toSet(),
         ).isEqualTo(setOf("type", "title", "status", "detail", "code", "fieldErrors"))
-        assertThat(problem.properties.getValue("status").format).isEqualTo("int32")
+        assertThat(
+            problem.properties
+                .getValue("status")
+                .format,
+        ).isEqualTo("int32")
         assertThat(
             problem.properties
                 .getValue("fieldErrors")
@@ -475,10 +520,21 @@ class CardiganOpenApiCustomizerUnitTest {
         ).isEqualTo("#/components/schemas/FieldError")
 
         val fieldError = document.schema("FieldError")
-        assertThat(fieldError.properties.keys.toList()).containsExactly("field", "code", "min", "max")
+        assertThat(
+            fieldError.properties.keys
+                .toList(),
+        ).containsExactly("field", "code", "min", "max")
         assertThat(fieldError.required.toSet()).isEqualTo(setOf("field", "code"))
-        assertThat(fieldError.properties.getValue("min").format).isEqualTo("int64")
-        assertThat(fieldError.properties.getValue("max").format).isEqualTo("int64")
+        assertThat(
+            fieldError.properties
+                .getValue("min")
+                .format,
+        ).isEqualTo("int64")
+        assertThat(
+            fieldError.properties
+                .getValue("max")
+                .format,
+        ).isEqualTo("int64")
     }
 
     @Test
@@ -499,6 +555,9 @@ class CardiganOpenApiCustomizerUnitTest {
         assertThat(document.paths).isNull()
         assertThat(document.tags).isNull()
         assertThat(document.components.schemas.keys).isEqualTo(setOf("Problem", "FieldError"))
-        assertThat(document.components.schemas.containsKey("WidgetDto")).isFalse()
+        assertThat(
+            document.components.schemas
+                .containsKey("WidgetDto"),
+        ).isFalse()
     }
 }

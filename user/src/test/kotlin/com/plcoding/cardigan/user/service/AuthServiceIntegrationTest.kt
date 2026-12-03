@@ -64,7 +64,9 @@ class AuthServiceIntegrationTest : UserIntegrationTest() {
 
     private object ProbeEvent
 
-    private fun isOurs(event: Any): Boolean = event::class.java.name.startsWith("com.plcoding.cardigan")
+    private fun isOurs(event: Any): Boolean =
+        event::class.java.name
+            .startsWith("com.plcoding.cardigan")
 
     private val password = "Correct horse 7"
 
@@ -203,7 +205,11 @@ class AuthServiceIntegrationTest : UserIntegrationTest() {
                 )
 
             assertThat(results.filterIsInstance<Outcome.Success<*>>(), "successes in round $round").hasSize(1)
-            val failure = results.filterIsInstance<Outcome.Failure>().single().exception
+            val failure =
+                results
+                    .filterIsInstance<Outcome.Failure>()
+                    .single()
+                    .exception
             assertThat(failure, "failure in round $round").isInstanceOf<EmailAlreadyUsedException>()
             val users =
                 jdbcTemplate.queryForObject(

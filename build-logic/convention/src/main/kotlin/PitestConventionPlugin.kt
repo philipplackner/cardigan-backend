@@ -43,7 +43,9 @@ class PitestConventionPlugin : Plugin<Project> {
                 excludedGroups.set(listOf(INTEGRATION_TEST_TAG))
                 excludedClasses.set(
                     scan.flatMap { it.patterns }.map { file ->
-                        file.asFile.readLines().filter(String::isNotBlank) +
+                        file.asFile
+                            .readLines()
+                            .filter(String::isNotBlank) +
                             "*ApplicationKt"
                     },
                 )
@@ -70,7 +72,12 @@ class PitestConventionPlugin : Plugin<Project> {
                 outputs.cacheIf { false }
                 // PIT writes no mutations.xml when a module has no mutants, so an old one must not survive.
                 val reportDir = reportDir
-                doFirst { reportDir.get().asFile.deleteRecursively() }
+                doFirst {
+                    reportDir
+                        .get()
+                        .asFile
+                        .deleteRecursively()
+                }
             }
         }
     }

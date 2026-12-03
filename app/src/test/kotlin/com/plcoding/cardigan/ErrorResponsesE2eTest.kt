@@ -74,7 +74,11 @@ class ErrorResponsesE2eTest : E2eTest() {
 
         result.assertProblem(ErrorCode.UNSUPPORTED_MEDIA_TYPE)
         assertThat(result.body).doesNotContain("zz-marker")
-        assertThat(result.headers.getFirst("Accept").orEmpty()).doesNotContain("json")
+        assertThat(
+            result.headers
+                .getFirst("Accept")
+                .orEmpty(),
+        ).doesNotContain("json")
     }
 
     @Test

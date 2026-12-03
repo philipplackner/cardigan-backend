@@ -75,7 +75,10 @@ class AuthControllerTest : AuthServiceTestBase() {
         val session = controller.register(registerRequest(), response)
 
         val user = users.findByEmail("ann@example.com")!!
-        val issued = accessTokens.issued.single().second
+        val issued =
+            accessTokens.issued
+                .single()
+                .second
         assertThat(session).all {
             prop(AuthSessionDto::accessToken).isEqualTo(issued.token)
             prop(AuthSessionDto::accessTokenExpiresAt).isEqualTo(issued.expiresAt)
@@ -129,7 +132,10 @@ class AuthControllerTest : AuthServiceTestBase() {
 
         val session = controller.login(LoginRequest("ANN@example.com", password, "BODY"), response)
 
-        val issued = accessTokens.issued.last().second
+        val issued =
+            accessTokens.issued
+                .last()
+                .second
         assertThat(session).all {
             prop(AuthSessionDto::accessToken).isEqualTo(issued.token)
             prop(AuthSessionDto::accessTokenExpiresAt).isEqualTo(issued.expiresAt)
@@ -178,7 +184,10 @@ class AuthControllerTest : AuthServiceTestBase() {
 
         val tokens = controller.refresh(RefreshRequest("BODY", first), cookie = "ignored", response)
 
-        val issued = accessTokens.issued.last().second
+        val issued =
+            accessTokens.issued
+                .last()
+                .second
         assertThat(tokens).all {
             prop(AuthTokensDto::accessToken).isEqualTo(issued.token)
             prop(AuthTokensDto::accessTokenExpiresAt).isEqualTo(issued.expiresAt)

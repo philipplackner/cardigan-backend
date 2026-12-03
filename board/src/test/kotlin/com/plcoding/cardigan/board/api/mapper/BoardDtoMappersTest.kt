@@ -130,6 +130,11 @@ class BoardDtoMappersTest {
         val a = column("A", 0)
 
         assertThat(listOf(b, a).toColumnListDto()).isEqualTo(ColumnListDto(listOf(a.toColumnDto(), b.toColumnDto())))
-        assertThat(listOf(b, a).toColumnListDto().columns.map { it.name }).containsExactly("A", "B")
+        assertThat(
+            listOf(b, a)
+                .toColumnListDto()
+                .columns
+                .map { it.name },
+        ).containsExactly("A", "B")
     }
 }

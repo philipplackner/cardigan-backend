@@ -31,7 +31,13 @@ class PitestReportConventionPlugin : Plugin<Project> {
                     description = "Runs mutation testing and writes the combined report. Options: " +
                         "-P$MUTATION_MODULES_PROPERTY, -P$MUTATION_THREADS_PROPERTY, -P$MUTATION_MIN_SCORE_PROPERTY."
                     combinedReportDir.set(layout.buildDirectory.dir("reports/pitest"))
-                    htmlReportPath.set(combinedReport.map { it.asFile.relativeTo(rootDir).invariantSeparatorsPath })
+                    htmlReportPath.set(
+                        combinedReport.map {
+                            it.asFile
+                                .relativeTo(rootDir)
+                                .invariantSeparatorsPath
+                        },
+                    )
                 }
 
             gradle.taskGraph.whenReady {
@@ -53,7 +59,10 @@ class PitestReportConventionPlugin : Plugin<Project> {
                 )
 
             gradle.projectsEvaluated {
-                val rawModules = target.providers.gradleProperty(MUTATION_MODULES_PROPERTY).orNull
+                val rawModules =
+                    target.providers
+                        .gradleProperty(MUTATION_MODULES_PROPERTY)
+                        .orNull
                 val selectedNames = parseModuleSelection(MUTATION_MODULES_PROPERTY, rawModules, optedInPaths.keys)
                 val orderedPaths =
                     if (rawModules == null) {
@@ -70,7 +79,9 @@ class PitestReportConventionPlugin : Plugin<Project> {
                 val pitestTasks = selected.map { it.tasks.named<PitestTask>("pitest") }
                 val mutationXml =
                     selected.associate { module ->
-                        module.path to module.layout.buildDirectory.file("reports/pitest/mutations.xml")
+                        module.path to
+                            module.layout.buildDirectory
+                                .file("reports/pitest/mutations.xml")
                     }
 
                 val aggregate =
@@ -79,7 +90,13 @@ class PitestReportConventionPlugin : Plugin<Project> {
                         reportFile.set(combinedReport)
                         val xmlFiles = mutationXml.values.toList()
                         // PIT writes no mutations.xml for a module without mutants, and the aggregator fails with none at all.
-                        onlyIf("a selected module has mutants") { xmlFiles.any { it.get().asFile.isFile } }
+                        onlyIf("a selected module has mutants") {
+                            xmlFiles.any {
+                                it
+                                    .get()
+                                    .asFile.isFile
+                            }
+                        }
                     }
 
                 report.configure {
