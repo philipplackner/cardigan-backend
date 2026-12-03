@@ -13,4 +13,5 @@ dependencies {
     implementation(libs.caffeine)
 
     testImplementation(libs.spring.boot.starter.data.jpa.test)
+    testImplementation(libs.awaitility)
 }

@@ -2,11 +2,11 @@
 
 ## 1. Verify detekt config features
 
-- [ ] 1.1 With a throwaway config and sample files in the scratchpad, run detekt 2.0.0-alpha.6 and settle the two Deferred points in decisions.md. (a) Can one built-in rule be configured twice with different `includes`/`excludes` (rule instances), and which id does `@Suppress` take for an instance? (b) Does `ForbiddenImport`'s `allowedImports` exempt `com.fasterxml.jackson.annotation.*` from a `com.fasterxml.jackson.*` ban? Record the result under Facts in decisions.md. If (a) fails, use the fallback from design decision 1; if (b) fails, use the fallback from design decision 5. Verify with the detekt output for each sample.
+- [x] 1.1 With a throwaway config and sample files in the scratchpad, run detekt 2.0.0-alpha.6 and settle the two Deferred points in decisions.md. (a) Can one built-in rule be configured twice with different `includes`/`excludes` (rule instances), and which id does `@Suppress` take for an instance? (b) Does `ForbiddenImport`'s `allowedImports` exempt `com.fasterxml.jackson.annotation.*` from a `com.fasterxml.jackson.*` ban? Record the result under Facts in decisions.md. If (a) fails, use the fallback from design decision 1; if (b) fails, use the fallback from design decision 5. Verify with the detekt output for each sample.
 
 ## 2. Awaitility
 
-- [ ] 2.1 Add `awaitility = { module = "org.awaitility:awaitility" }` to `gradle/libs.versions.toml` (version from the Spring Boot BOM) and `testImplementation(libs.awaitility)` to `user/build.gradle.kts`. Verify with `./gradlew :user:dependencies --configuration testRuntimeClasspath` showing `org.awaitility:awaitility`.
+- [x] 2.1 Add `awaitility = { module = "org.awaitility:awaitility" }` to `gradle/libs.versions.toml` (version from the Spring Boot BOM) and `testImplementation(libs.awaitility)` to `user/build.gradle.kts`. Verify with `./gradlew :user:dependencies --configuration testRuntimeClasspath` showing `org.awaitility:awaitility`.
 
 ## 3. Fix existing findings
 

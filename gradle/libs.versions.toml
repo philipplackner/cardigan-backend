@@ -75,6 +75,7 @@ spring-boot-starter-security-test = { module = "org.springframework.boot:spring-
 spring-jdbc = { module = "org.springframework:spring-jdbc" }
 spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
+awaitility = { module = "org.awaitility:awaitility" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
