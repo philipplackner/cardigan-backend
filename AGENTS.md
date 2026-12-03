@@ -326,6 +326,7 @@ Formatting:
 - Nothing runs ktlint automatically. `build`, `check`, CI and git hooks never run it, and no task formats files as a side effect.
 - `ktlintCheck` checks main, test and testFixtures sources, every `*.gradle.kts` file and build-logic, prints each violation with file, line, column and rule, and changes no file. Without `--continue` it stops at the first project with violations.
 - `ktlintFormat` fixes what ktlint can fix in the same files and prints the rest.
+- A chain with 3 or more `.` or `?.` operators, property access included, must put each call on its own line (`ktlint_chain_method_rule_force_multiline_when_chain_operator_count_greater_or_equal_than = 3` in `.editorconfig`). `ktlintFormat` wraps it.
 - Reports: SARIF and Checkstyle files in `build/reports/ktlint/` of each project and of `build-logic/convention`.
 - A violation that can't be fixed without changing a client-visible name (API path, JSON name, enum constant, database name) gets `@Suppress("ktlint:standard:<rule>")` on the narrowest declaration.
 
@@ -354,6 +355,7 @@ Static analysis:
 - Static analysis runs only on demand. `build`, `check`, `test` and CI never run detekt, the Konsist checks or the `:tooling` tests.
 - Use the full task names. The `:tooling` tests and the Konsist checks run only when `:tooling:test` (or `tooling:test`), `konsist`, `:tooling:konsist` or `staticAnalysis` is requested literally. An abbreviation such as `./gradlew tooling:tes` skips them.
 - detekt uses its default rules plus the `cardigan` rule set from `:tooling`, with one shared config, `config/detekt/detekt.yml`, which holds only overrides. Rules that duplicate ktlint are off there. There is no baseline, so existing findings are reported, and any finding with severity error fails the run. Every rule is an error except `cardigan:LongComment`, which is a warning. `detekt` runs the type-resolution task of every source set (`detektMain`, `detektTest`, `detektTestFixtures`).
+- Function complexity limits, in every source set: `NestedBlockDepth` reports a function nested deeper than 3 levels (`allowedDepth: 3`), and `CognitiveComplexMethod` reports a function with a cognitive complexity above 12 (`allowedComplexity: 12`). Fix a finding by splitting the function, not with `@Suppress`.
 - `cardigan:NoMockingLibraries` reports every import from `org.mockito` or `io.mockk` in test and test-fixture sources. Suppress it with `@Suppress("cardigan:NoMockingLibraries")`.
 - `cardigan:NoKotlinResult` reports every type that resolves to `kotlin.Result` and every `Result.success`/`Result.failure` call, in all sources. Throw the `:common` base exceptions instead. A project class named `Result` isn't reported.
 - Utility rules: the built-in `ForbiddenMethodCall`, `ForbiddenImport` and `ForbiddenAnnotation` are configured in the shared config so code uses the project's utilities. Each finding names the replacement. Our lists replace detekt's default lists for these rules.
