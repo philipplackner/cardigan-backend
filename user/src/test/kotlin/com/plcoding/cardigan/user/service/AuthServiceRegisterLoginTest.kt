@@ -10,11 +10,13 @@ import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotEqualTo
 import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
+import assertk.fail
 import com.plcoding.cardigan.common.domain.exception.InvalidCredentialsException
 import com.plcoding.cardigan.common.domain.exception.UnauthenticatedException
 import com.plcoding.cardigan.user.domain.exception.AuthRateLimitedException
 import com.plcoding.cardigan.user.domain.exception.EmailAlreadyUsedException
 import com.plcoding.cardigan.user.domain.model.AuthAction
+import com.plcoding.cardigan.user.domain.model.Credentials
 import com.plcoding.cardigan.user.domain.model.RefreshTokenTransport.BODY
 import com.plcoding.cardigan.user.domain.model.RefreshTokenTransport.COOKIE
 import com.plcoding.cardigan.user.domain.model.hashRefreshToken
@@ -126,10 +128,10 @@ class AuthServiceRegisterLoginTest : AuthServiceTestBase() {
     fun `wrong password and unknown email throw the same exception and verify once each`() {
         register("ann@example.com")
 
-        val wrongPassword = runCatching { service.login(credentials(password = "Wrong horse 7")) }.exceptionOrNull()!!
+        val wrongPassword = loginFailure(credentials(password = "Wrong horse 7"))
         val wrongPasswordVerifications = hasher.verified.toList()
         hasher.verified.clear()
-        val unknownEmail = runCatching { service.login(credentials("bob@example.com")) }.exceptionOrNull()!!
+        val unknownEmail = loginFailure(credentials("bob@example.com"))
 
         assertThat(wrongPassword::class).isEqualTo(InvalidCredentialsException::class)
         assertThat(unknownEmail::class).isEqualTo(InvalidCredentialsException::class)
@@ -232,7 +234,8 @@ class AuthServiceRegisterLoginTest : AuthServiceTestBase() {
         register()
         val issuedBefore = accessTokens.issued.size
 
-        runCatching { service.login(credentials(password = "Wrong horse 7")) }
+        assertFailure { service.login(credentials(password = "Wrong horse 7")) }
+            .isInstanceOf<InvalidCredentialsException>()
 
         assertThat(sessions.sessions).hasSize(1)
         assertThat(refreshTokens.tokens).hasSize(1)
@@ -294,4 +297,12 @@ class AuthServiceRegisterLoginTest : AuthServiceTestBase() {
         assertThat(service.login(credentials("ANN@EXAMPLE.COM")).user.email).isEqualTo("ann@example.com")
         assertThat(users.findById(registered.user.id)).isSameInstanceAs(registered.user)
     }
+
+    private fun loginFailure(credentials: Credentials): InvalidCredentialsException =
+        try {
+            service.login(credentials)
+            fail("login succeeded")
+        } catch (e: InvalidCredentialsException) {
+            e
+        }
 }

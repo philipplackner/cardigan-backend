@@ -107,13 +107,13 @@ class LabelServiceIntegrationTest
         private fun race(
             first: () -> Label,
             second: () -> Label,
-        ): List<Result<Label>> {
+        ): List<Outcome> {
             racingRepository.barrier = CyclicBarrier(2)
             val executor = Executors.newFixedThreadPool(2)
             try {
                 return executor
                     .invokeAll(
-                        listOf(Callable { runCatching(first) }, Callable { runCatching(second) }),
+                        listOf(first, second).map { action -> Callable { outcomeOf(action) } },
                         30,
                         TimeUnit.SECONDS,
                     ).map { it.get() }
@@ -122,9 +122,27 @@ class LabelServiceIntegrationTest
             }
         }
 
-        private fun assertOneWinnerOneUsedName(results: List<Result<Label>>): Label {
-            val winners = results.mapNotNull { it.getOrNull() }
-            val failures = results.mapNotNull { it.exceptionOrNull() }
+        private fun outcomeOf(action: () -> Label): Outcome =
+            try {
+                Outcome.Success(action())
+            } catch (e: Exception) {
+                Outcome.Failure(e)
+            }
+
+        /** How one action of [race] ended. */
+        sealed interface Outcome {
+            data class Success(
+                val label: Label,
+            ) : Outcome
+
+            data class Failure(
+                val exception: Exception,
+            ) : Outcome
+        }
+
+        private fun assertOneWinnerOneUsedName(results: List<Outcome>): Label {
+            val winners = results.filterIsInstance<Outcome.Success>().map { it.label }
+            val failures = results.filterIsInstance<Outcome.Failure>().map { it.exception }
             assertThat(winners).hasSize(1)
             assertThat(failures).hasSize(1)
             assertThat(failures.single()).isInstanceOf<LabelNameAlreadyUsedException>()

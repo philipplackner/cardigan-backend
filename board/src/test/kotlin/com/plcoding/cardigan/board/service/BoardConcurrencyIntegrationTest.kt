@@ -4,15 +4,16 @@ import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.hasMessage
+import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isGreaterThan
 import assertk.assertions.isInstanceOf
-import assertk.assertions.isNotNull
 import assertk.assertions.isTrue
 import com.plcoding.cardigan.board.domain.exception.BoardKeyAlreadyUsedException
 import com.plcoding.cardigan.board.domain.exception.BoardNotFoundException
 import com.plcoding.cardigan.board.domain.model.BoardWithColumns
+import com.plcoding.cardigan.board.domain.model.Column
 import com.plcoding.cardigan.board.domain.model.normalizeBoardKey
 import com.plcoding.cardigan.common.domain.exception.FieldOutOfRangeException
 import org.junit.jupiter.api.RepeatedTest
@@ -52,10 +53,10 @@ class BoardConcurrencyIntegrationTest : BoardIntegrationTest() {
                 },
             )
 
-        assertThat(results.count { it.isSuccess }).isEqualTo(1)
+        assertThat(results.filterIsInstance<Outcome.Success<*>>()).hasSize(1)
         assertThat(
-            results.single { it.isFailure }.exceptionOrNull(),
-        ).isNotNull().isInstanceOf<BoardKeyAlreadyUsedException>()
+            results.filterIsInstance<Outcome.Failure>().single().exception,
+        ).isInstanceOf<BoardKeyAlreadyUsedException>()
         val board = boardService.get(owner, boardService.list(owner).single().id)
         assertThat(board.names()).containsExactly("To do" to 0, "In progress" to 1, "Done" to 2)
         assertThat(board.board.updatedAt).isEqualTo(board.columns.maxOf { it.updatedAt })
@@ -77,10 +78,11 @@ class BoardConcurrencyIntegrationTest : BoardIntegrationTest() {
                 },
             )
 
-        assertThat(results.count { it.isSuccess }).isEqualTo(10)
+        val created = results.filterIsInstance<Outcome.Success<Column>>().map { it.value }
+        assertThat(created).hasSize(10)
         val board = boardService.get(owner, boardId)
         assertThat(board.columns.map { it.position }).isEqualTo((0..12).toList())
-        assertThat(results.map { it.getOrThrow().position }.sorted()).isEqualTo((3..12).toList())
+        assertThat(created.map { it.position }.sorted()).isEqualTo((3..12).toList())
         assertThat(board.board.updatedAt).isEqualTo(board.columns.maxOf { it.updatedAt })
         assertThat(board.board.updatedAt).isGreaterThan(START)
     }
@@ -105,15 +107,19 @@ class BoardConcurrencyIntegrationTest : BoardIntegrationTest() {
                 ),
             )
 
-        assertThat(delete.isSuccess).isTrue()
+        assertThat(delete).isInstanceOf<Outcome.Success<*>>()
         val after = boardService.get(owner, boardId)
-        if (move.isSuccess) {
-            assertThat(after.names()).containsExactly("C" to 0, "A" to 1)
-        } else {
-            val failure = move.exceptionOrNull() as FieldOutOfRangeException
-            assertThat(failure.min to failure.max).isEqualTo(0L to 1L)
-            assertThat(after.names()).containsExactly("A" to 0, "C" to 1)
-            assertThat(after.column("A")).isEqualTo(board.column("A"))
+        when (move) {
+            is Outcome.Success -> {
+                assertThat(after.names()).containsExactly("C" to 0, "A" to 1)
+            }
+
+            is Outcome.Failure -> {
+                val failure = move.exception as FieldOutOfRangeException
+                assertThat(failure.min to failure.max).isEqualTo(0L to 1L)
+                assertThat(after.names()).containsExactly("A" to 0, "C" to 1)
+                assertThat(after.column("A")).isEqualTo(board.column("A"))
+            }
         }
         assertThat(after.column("C").updatedAt).isEqualTo(board.column("C").updatedAt)
         assertThat(after.board.updatedAt).isGreaterThan(board.board.updatedAt)
@@ -132,9 +138,9 @@ class BoardConcurrencyIntegrationTest : BoardIntegrationTest() {
                 ),
             )
 
-        assertThat(delete.isSuccess).isTrue()
-        if (create.isFailure) {
-            assertThat(create.exceptionOrNull()).isNotNull().isInstanceOf<BoardNotFoundException>()
+        assertThat(delete).isInstanceOf<Outcome.Success<*>>()
+        if (create is Outcome.Failure) {
+            assertThat(create.exception).isInstanceOf<BoardNotFoundException>()
         }
         assertThat(storedBoards()).isEqualTo(0)
         assertThat(storedColumns()).isEqualTo(0)

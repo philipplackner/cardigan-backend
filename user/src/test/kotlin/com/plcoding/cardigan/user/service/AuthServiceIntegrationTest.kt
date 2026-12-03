@@ -1,5 +1,6 @@
 package com.plcoding.cardigan.user.service
 
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
@@ -10,6 +11,7 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import assertk.assertions.matches
+import com.plcoding.cardigan.common.domain.exception.InvalidCredentialsException
 import com.plcoding.cardigan.user.UserIntegrationTest
 import com.plcoding.cardigan.user.domain.exception.EmailAlreadyUsedException
 import com.plcoding.cardigan.user.domain.model.AuthAction
@@ -87,7 +89,7 @@ class AuthServiceIntegrationTest : UserIntegrationTest() {
     private fun count(table: String): Int =
         jdbcTemplate.queryForObject("SELECT count(*) FROM user_service.$table", Int::class.java)!!
 
-    private fun <T> inParallel(vararg calls: () -> T): List<Result<T>> {
+    private fun <T> inParallel(vararg calls: () -> T): List<Outcome<T>> {
         val barrier = CyclicBarrier(calls.size)
         val executor = Executors.newFixedThreadPool(calls.size)
         try {
@@ -96,7 +98,11 @@ class AuthServiceIntegrationTest : UserIntegrationTest() {
                     executor.submit(
                         Callable {
                             barrier.await(10, TimeUnit.SECONDS)
-                            runCatching(call)
+                            try {
+                                Outcome.Success(call())
+                            } catch (e: Exception) {
+                                Outcome.Failure(e)
+                            }
                         },
                     )
                 }
@@ -104,6 +110,17 @@ class AuthServiceIntegrationTest : UserIntegrationTest() {
         } finally {
             executor.shutdownNow()
         }
+    }
+
+    /** How one call of [inParallel] ended. */
+    sealed interface Outcome<out T> {
+        data class Success<out T>(
+            val value: T,
+        ) : Outcome<T>
+
+        data class Failure(
+            val exception: Exception,
+        ) : Outcome<Nothing>
     }
 
     @Test
@@ -155,11 +172,14 @@ class AuthServiceIntegrationTest : UserIntegrationTest() {
             val issued = register("user$round@example.com")
             val token = issued.tokens.refreshToken
 
-            val results =
+            val outcomes =
                 inParallel(
                     { authService.refresh(BODY, token) },
                     { authService.refresh(BODY, token) },
-                ).map { it.getOrThrow() }
+                )
+
+            assertThat(outcomes.filterIsInstance<Outcome.Failure>(), "failures in round $round").isEmpty()
+            val results = outcomes.filterIsInstance<Outcome.Success<RefreshResult>>().map { it.value }
 
             val successes = results.filterIsInstance<RefreshResult.Refreshed>()
             assertThat(successes.size, "successes in round $round").isLessThanOrEqualTo(1)
@@ -182,9 +202,9 @@ class AuthServiceIntegrationTest : UserIntegrationTest() {
                     { authService.register(credentials(email)) },
                 )
 
-            assertThat(results.count { it.isSuccess }, "successes in round $round").isEqualTo(1)
-            val failure = results.single { it.isFailure }.exceptionOrNull()
-            assertThat(failure, "failure in round $round").isNotNull().isInstanceOf<EmailAlreadyUsedException>()
+            assertThat(results.filterIsInstance<Outcome.Success<*>>(), "successes in round $round").hasSize(1)
+            val failure = results.filterIsInstance<Outcome.Failure>().single().exception
+            assertThat(failure, "failure in round $round").isInstanceOf<EmailAlreadyUsedException>()
             val users =
                 jdbcTemplate.queryForObject(
                     "SELECT count(*) FROM user_service.users WHERE email = ?",
@@ -214,7 +234,7 @@ class AuthServiceIntegrationTest : UserIntegrationTest() {
     fun `failed registration leaves no session behind`() {
         register()
 
-        runCatching { register() }
+        assertFailure { register() }.isInstanceOf<EmailAlreadyUsedException>()
 
         assertThat(count("users")).isEqualTo(1)
         assertThat(count("sessions")).isEqualTo(1)
@@ -246,8 +266,8 @@ class AuthServiceIntegrationTest : UserIntegrationTest() {
         authService.refresh(BODY, login.tokens.refreshToken)
         authService.logout(BODY, refreshed.tokens.refreshToken)
         authService.logout(BODY, registered.tokens.refreshToken)
-        runCatching { register() }
-        runCatching { authService.login(credentials(password = "wrong")) }
+        assertFailure { register() }.isInstanceOf<EmailAlreadyUsedException>()
+        assertFailure { authService.login(credentials(password = "wrong")) }.isInstanceOf<InvalidCredentialsException>()
 
         assertThat(eventRecorder.events.filter(::isOurs)).isEmpty()
         assertThat(count("sessions")).isEqualTo(2)

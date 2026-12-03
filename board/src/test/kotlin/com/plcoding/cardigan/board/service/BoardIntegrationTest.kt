@@ -119,18 +119,33 @@ abstract class BoardIntegrationTest {
         }
 
     /** Runs [tasks] at the same moment on separate threads and returns each outcome, in order. */
-    protected fun <T> race(tasks: List<() -> T>): List<Result<T>> {
+    protected fun <T> race(tasks: List<() -> T>): List<Outcome<T>> {
         val barrier = CyclicBarrier(tasks.size)
         val futures =
             tasks.map { task ->
                 executor.submit(
                     Callable {
                         barrier.await(10, TimeUnit.SECONDS)
-                        runCatching(task)
+                        try {
+                            Outcome.Success(task())
+                        } catch (e: Exception) {
+                            Outcome.Failure(e)
+                        }
                     },
                 )
             }
         return futures.map { it.get(60, TimeUnit.SECONDS) }
+    }
+
+    /** How one task of [race] ended. */
+    sealed interface Outcome<out T> {
+        data class Success<out T>(
+            val value: T,
+        ) : Outcome<T>
+
+        data class Failure(
+            val exception: Exception,
+        ) : Outcome<Nothing>
     }
 
     /**
