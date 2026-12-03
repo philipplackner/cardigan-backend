@@ -24,6 +24,7 @@ class ApplicationConfigTest {
     }
 
     @Test
+    @Suppress("ForbiddenMethodCall") // backend-time requires comparing the bean against the real system time
     fun `follows the system time`() {
         val drift = Duration.between(clock.instant(), Instant.now()).abs()
 

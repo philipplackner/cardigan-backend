@@ -34,7 +34,10 @@ class JwtTokenTest {
         )
     private val userId = UUID.fromString("0b6a1f43-58c2-4d0e-9a35-3f1c9e2b7d10")
 
+    @Suppress("ForbiddenMethodCall") // Nimbus JWTClaimsSet takes java.util.Date
     private val now = Date.from(clock.instant())
+
+    @Suppress("ForbiddenMethodCall") // Nimbus JWTClaimsSet takes java.util.Date
     private val inFiveMinutes = Date.from(clock.instant().plusSeconds(300))
 
     private fun signed(

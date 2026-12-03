@@ -38,6 +38,7 @@ class ValidatorsTest {
         val position: BigInteger?,
     )
 
+    @Suppress("ForbiddenAnnotation") // tests how a built-in constraint is reported
     data class LegacyRequest(
         @field:NotBlank
         val name: String?,

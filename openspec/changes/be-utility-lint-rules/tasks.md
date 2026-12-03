@@ -17,9 +17,9 @@
 
 ## 4. Built-in rules in the shared config
 
-- [ ] 4.1 Add the `ForbiddenMethodCall`, `ForbiddenImport` and `ForbiddenAnnotation` entries and scopes to `config/detekt/detekt.yml` as design decisions 1–5 and 7 describe. Every entry gets a `reason` that names the replacement. Make sure build-logic's detekt run still accepts the config. Verify by running detekt on scratchpad samples for every scenario of the spec requirements "Console output is flagged" through "Direct Unicode normalization is flagged outside common", except the `kotlin.Result` requirement: each expected finding appears, and each "no finding" scenario stays clean.
-- [ ] 4.2 Add the agreed suppressions with a one-line why comment (design decision 8): `ApplicationConfig.clock()`, `ApplicationConfigTest` "follows the system time", `JwtTokenTest`'s `Date` values, `ValidatorsTest.LegacyRequest`. Verify with the scenarios of "Agreed exceptions are suppressed at the narrowest declaration" on samples, and with `./gradlew detekt` reporting no finding from these rules (findings of default rules may remain).
-- [ ] 4.3 Run `./gradlew build` and commit (`build(detekt): ...`).
+- [x] 4.1 Add the `ForbiddenMethodCall`, `ForbiddenImport` and `ForbiddenAnnotation` entries and scopes to `config/detekt/detekt.yml` as design decisions 1–5 and 7 describe. Every entry gets a `reason` that names the replacement. Make sure build-logic's detekt run still accepts the config. Verify by running detekt on scratchpad samples for every scenario of the spec requirements "Console output is flagged" through "Direct Unicode normalization is flagged outside common", except the `kotlin.Result` requirement: each expected finding appears, and each "no finding" scenario stays clean.
+- [x] 4.2 Add the agreed suppressions with a one-line why comment (design decision 8): `ApplicationConfig.clock()`, `ApplicationConfigTest` "follows the system time", `JwtTokenTest`'s `Date` values, `ValidatorsTest.LegacyRequest`. Verify with the scenarios of "Agreed exceptions are suppressed at the narrowest declaration" on samples, and with `./gradlew detekt` reporting no finding from these rules (findings of default rules may remain).
+- [x] 4.3 Run `./gradlew build` and commit (`build(detekt): ...`).
 
 ## 5. NoKotlinResult rule
 

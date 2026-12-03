@@ -14,5 +14,6 @@ class ApplicationConfig {
      * equal the values sent to clients.
      */
     @Bean
+    @Suppress("ForbiddenMethodCall") // the production clock is the one reader of the system time
     fun clock(): Clock = Clock.tick(Clock.systemUTC(), Duration.ofMillis(1))
 }
