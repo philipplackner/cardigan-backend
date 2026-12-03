@@ -107,6 +107,9 @@ Adds detekt rules that make code use the backend's own utility code instead of s
 - `:common` imports `com.fasterxml.jackson.annotation.*` 8 times in main; no other `com.fasterxml.jackson` import exists — source: grep
 - Awaitility is in no build file; Spring Boot's BOM, which every Spring module applies as a platform, manages its version — source: `SpringModuleConventionPlugin.kt`, `gradle/libs.versions.toml`
 - The `backend-time` scenario "Production clock precision" requires the clock to be within 1 second of the system time — source: `openspec/specs/backend-time/spec.md`
+- Rule instances work in detekt 2.0.0-alpha.6: a config key `<Rule>/<instance>` (e.g. `ForbiddenMethodCall/tests`) adds an instance with its own list and its own `includes`/`excludes`; files are matched as `./<path relative to basePath>`. `@Suppress` takes the instance id (`ForbiddenMethodCall/tests`); `@Suppress("ForbiddenMethodCall")` silences only the instance with the plain id — source: scratch detekt run (task 1.1), `RuleDescriptor.kt` and `Suppressions.kt` in detekt-core
+- `ForbiddenImport`'s `allowedImports: ['com.fasterxml.jackson.annotation.*']` exempts annotation imports from a `com.fasterxml.jackson.*` ban; `com.fasterxml.jackson.databind.ObjectMapper` is still reported — source: scratch detekt run (task 1.1)
+- `ForbiddenMethodCall` with an explicit signature (`java.time.Instant.now()`, `java.time.LocalDate.now(java.time.ZoneId)`) leaves `now(clock)` unreported; `kotlin.runCatching` covers the receiver form; `java.io.PrintStream.println` catches `System.err.println` — source: scratch detekt run (task 1.1)
 
 ## Out of scope
 
@@ -119,5 +122,5 @@ Adds detekt rules that make code use the backend's own utility code instead of s
 
 ## Deferred
 
-- Whether detekt 2 accepts one built-in rule configured twice with different scopes (rule instances) — settle before: implementation (fallback per D8: a custom `cardigan` rule for the main-only "outside `:common`" bans)
-- Whether `ForbiddenImport` can exempt `com.fasterxml.jackson.annotation.*` from a `com.fasterxml.jackson.*` ban — settle before: implementation (fallback: list the Jackson 2 packages `databind`, `core`, `module`, `datatype`, `dataformat` one by one)
+- ~~Whether detekt 2 accepts one built-in rule configured twice with different scopes (rule instances)~~ — settled in task 1.1: yes (see Facts); no fallback rule needed
+- ~~Whether `ForbiddenImport` can exempt `com.fasterxml.jackson.annotation.*` from a `com.fasterxml.jackson.*` ban~~ — settled in task 1.1: yes (see Facts); no package-by-package list needed
