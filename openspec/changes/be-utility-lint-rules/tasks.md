@@ -34,7 +34,7 @@
 
 ## 7. Integration check
 
-- [ ] 7.1 Run `./gradlew staticAnalysis` and `./gradlew :tooling:test`. Verify that no finding comes from a utility rule or `NoKotlinResult`, that the Konsist checks pass, and that `./gradlew build` still runs no detekt task.
+- [x] 7.1 Run `./gradlew staticAnalysis` and `./gradlew :tooling:test`. Verify that no finding comes from a utility rule or `NoKotlinResult`, that the Konsist checks pass, and that `./gradlew build` still runs no detekt task.
 
 ## Workflow follow-up
 
