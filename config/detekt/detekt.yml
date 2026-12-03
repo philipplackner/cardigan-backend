@@ -187,3 +187,5 @@ cardigan:
   NoMockingLibraries:
     active: true
     includes: ['**/src/test/**', '**/src/testFixtures/**']
+  NoKotlinResult:
+    active: true

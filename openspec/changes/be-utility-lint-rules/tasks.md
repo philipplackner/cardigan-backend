@@ -23,9 +23,9 @@
 
 ## 5. NoKotlinResult rule
 
-- [ ] 5.1 Add `NoKotlinResult` to `tooling/src/main/kotlin/com/plcoding/cardigan/tooling/detekt/` and register it in `CardiganRuleSetProvider` (design decision 6). It uses the Analysis API, reports type references resolving to `kotlin.Result` and calls to `Result.success`/`Result.failure`, and is off unless configured. Unit tests in `tooling/src/test` cover the scenarios of "kotlin.Result is flagged", and `CardiganRuleSetProviderTest` lists the new rule. Verify with `./gradlew :tooling:test` passing.
-- [ ] 5.2 Activate `cardigan.NoKotlinResult` in `config/detekt/detekt.yml` for all sources. Verify with a scratchpad sample reported through the shared config, and `./gradlew detekt` reporting no `NoKotlinResult` finding.
-- [ ] 5.3 Run `./gradlew build` and commit (`feat(tooling): ...`).
+- [x] 5.1 Add `NoKotlinResult` to `tooling/src/main/kotlin/com/plcoding/cardigan/tooling/detekt/` and register it in `CardiganRuleSetProvider` (design decision 6). It uses the Analysis API, reports type references resolving to `kotlin.Result` and calls to `Result.success`/`Result.failure`, and is off unless configured. Unit tests in `tooling/src/test` cover the scenarios of "kotlin.Result is flagged", and `CardiganRuleSetProviderTest` lists the new rule. Verify with `./gradlew :tooling:test` passing.
+- [x] 5.2 Activate `cardigan.NoKotlinResult` in `config/detekt/detekt.yml` for all sources. Verify with a scratchpad sample reported through the shared config, and `./gradlew detekt` reporting no `NoKotlinResult` finding.
+- [x] 5.3 Run `./gradlew build` and commit (`feat(tooling): ...`).
 
 ## 6. Docs
 

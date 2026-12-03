@@ -1,6 +1,7 @@
 package com.plcoding.cardigan.tooling.detekt
 
 import assertk.assertThat
+import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.single
@@ -13,14 +14,15 @@ import java.util.ServiceLoader
 class CardiganRuleSetProviderTest {
     // tests.md: be-detekt-konsist C11
     @Test
-    fun `the provider exposes rule set cardigan with exactly NoMockingLibraries`() {
+    fun `the provider exposes rule set cardigan with exactly NoMockingLibraries and NoKotlinResult`() {
         val provider = CardiganRuleSetProvider()
 
         val ruleSet = provider.instance()
 
         assertThat(provider.ruleSetId).isEqualTo(RuleSetId("cardigan"))
         assertThat(ruleSet.id).isEqualTo(RuleSetId("cardigan"))
-        assertThat(ruleSet.rules.values.map { it(Config.empty) }).single().isInstanceOf<NoMockingLibraries>()
+        assertThat(ruleSet.rules.values.map { it(Config.empty)::class })
+            .containsExactlyInAnyOrder(NoMockingLibraries::class, NoKotlinResult::class)
     }
 
     // tests.md: be-detekt-konsist C13
