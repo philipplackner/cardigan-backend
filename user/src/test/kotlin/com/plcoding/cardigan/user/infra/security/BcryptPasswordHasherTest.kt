@@ -14,6 +14,7 @@ import assertk.assertions.prop
 import com.plcoding.cardigan.common.domain.text.normalizePassword
 import com.plcoding.cardigan.user.domain.exception.PasswordHashingBusyException
 import com.plcoding.cardigan.user.infra.config.PasswordHashingProperties
+import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -176,7 +177,10 @@ class BcryptPasswordHasherTest {
                     }
                 }
             encoder.awaitRunning(maxConcurrent)
-            Thread.sleep(200)
+            await()
+                .during(Duration.ofMillis(200))
+                .atMost(Duration.ofSeconds(1))
+                .until { encoder.running.get() == maxConcurrent }
             assertThat(encoder.running.get()).isEqualTo(maxConcurrent)
 
             encoder.release()
@@ -277,8 +281,7 @@ class BcryptPasswordHasherTest {
         fun release() = gate.countDown()
 
         fun awaitRunning(count: Int) {
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-            while (running.get() < count && System.nanoTime() < deadline) Thread.sleep(5)
+            await().atMost(Duration.ofSeconds(10)).until { running.get() >= count }
         }
 
         private fun work() {
