@@ -417,7 +417,6 @@ class OpenApiSnapshotTest
 
         private fun schema(name: String): Map<String, Any?> = document.map("components").map("schemas").map(name)
 
-        /** The schema has exactly [properties], requires exactly [required], and no property is nullable. */
         private fun assertSchema(
             name: String,
             required: Set<String>,

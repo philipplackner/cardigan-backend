@@ -11,7 +11,7 @@ import com.plcoding.cardigan.user.domain.model.EMAIL_MAX_LENGTH
 import jakarta.validation.ConstraintValidator
 import jakarta.validation.ConstraintValidatorContext
 
-/** The shared `domain-user` reference pattern, character for character. */
+// Copied character for character from the shared domain-user reference pattern.
 private val emailFormat =
     Regex(
         """^(?=[^@]{1,64}@)[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$""",

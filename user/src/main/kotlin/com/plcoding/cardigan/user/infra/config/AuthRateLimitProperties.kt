@@ -5,6 +5,8 @@ import java.time.Duration
 
 /**
  * @property maxTrackedEmails how many emails the limiter tracks at most, per limited endpoint.
+ * @property login the limit for login requests.
+ * @property register the limit for register requests.
  */
 @ConfigurationProperties("cardigan.user.auth.rate-limit")
 data class AuthRateLimitProperties(

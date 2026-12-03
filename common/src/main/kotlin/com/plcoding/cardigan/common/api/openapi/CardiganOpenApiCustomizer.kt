@@ -158,10 +158,6 @@ class CardiganOpenApiCustomizer(
         }
     }
 
-    /**
-     * Response properties are required unless their Kotlin type is nullable. A nullable property is
-     * `nullable` in the document, except one that `@JsonInclude(NON_NULL)` leaves out instead.
-     */
     private fun customizeResponseSchema(
         responseClass: Class<*>,
         schema: Schema<*>,
@@ -190,10 +186,6 @@ class CardiganOpenApiCustomizer(
         }
     }
 
-    /**
-     * The app classes in [root] and every app class nested in them through fields or type arguments,
-     * such as list items or a `ResponseEntity` body.
-     */
     private fun appClasses(root: Type): Set<Class<*>> {
         val found = linkedSetOf<Class<*>>()
 

@@ -32,7 +32,6 @@ class ColumnServiceTest {
     private val ann = UUID.randomUUID()
     private val bob = UUID.randomUUID()
 
-    /** A board of [owner] with the columns A, B, C at 0, 1, 2, each created one second apart. */
     private fun boardAbc(
         owner: UUID = ann,
         key: String = "CRD",

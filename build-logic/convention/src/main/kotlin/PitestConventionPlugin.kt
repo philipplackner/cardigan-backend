@@ -79,7 +79,6 @@ class PitestConventionPlugin : Plugin<Project> {
 /** Lets at most one module's PIT run execute at a time. */
 abstract class PitestRunLimit : BuildService<BuildServiceParameters.None>
 
-/** Methods the Kotlin compiler generates for data classes. */
 private val KOTLIN_GENERATED_METHODS = listOf("component*", "copy", "copy\$default", "equals", "hashCode", "toString")
 
 internal const val INTEGRATION_TEST_TAG = "integration"

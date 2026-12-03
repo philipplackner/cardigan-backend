@@ -19,7 +19,6 @@ class RequestSizeLimitE2eTest : E2eTest() {
 
     private val json = mapOf("Content-Type" to "application/json")
 
-    /** A valid echo request of exactly [size] bytes, padded with an ignored field. */
     private fun echoBody(size: Int): ByteArray {
         val prefix = """{"name":"a","key":"ab","pad":""""
         val suffix = "\"}"

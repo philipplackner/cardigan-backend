@@ -103,7 +103,7 @@ class LabelServiceIntegrationTest
         private fun rowCount(): Int =
             jdbcTemplate.queryForObject("SELECT count(*) FROM board_service.labels", Int::class.java)!!
 
-        /** Runs both actions at once, each held after its name check until the other has passed its own. */
+        // The racing repository holds each action after its name check until the other has passed its own.
         private fun race(
             first: () -> Label,
             second: () -> Label,

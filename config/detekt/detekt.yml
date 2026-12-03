@@ -4,6 +4,14 @@ config:
   # The cardigan rule set isn't loaded for build-logic, so its section would fail validation there.
   excludes: ['cardigan.*']
 
+comments:
+  DocumentationOverPrivateFunction:
+    active: true
+  DocumentationOverPrivateProperty:
+    active: true
+  OutdatedDocumentation:
+    active: true
+
 empty-blocks:
   # duplicates ktlint
   EmptyClassBlock:
