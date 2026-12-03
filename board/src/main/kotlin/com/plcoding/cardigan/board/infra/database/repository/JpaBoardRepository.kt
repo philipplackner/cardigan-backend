@@ -28,7 +28,7 @@ class JpaBoardRepository(
         id: UUID,
         ownerId: UUID,
     ): Board? {
-        // Postgres has no FOR UPDATE WAIT n, so the JPA lock timeout hint can't bound the wait.
+        // why: Postgres has no FOR UPDATE WAIT n, so the JPA lock timeout hint can't bound the wait.
         // SET LOCAL takes no bind parameter; the value is a number from config.
         entityManager
             .createNativeQuery("SET LOCAL lock_timeout = '${boardProperties.lockTimeout.toMillis()}ms'")

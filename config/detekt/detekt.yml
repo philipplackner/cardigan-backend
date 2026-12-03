@@ -189,3 +189,10 @@ cardigan:
     includes: ['**/src/test/**', '**/src/testFixtures/**']
   NoKotlinResult:
     active: true
+  # A warning: the agent decides per comment whether to remove it or keep it with a leading 'why:'.
+  LongComment:
+    active: true
+    severity: warning
+    maxLines: 2
+    maxLength: 149
+    exemptPrefixes: ['why:', 'Break vectors:']

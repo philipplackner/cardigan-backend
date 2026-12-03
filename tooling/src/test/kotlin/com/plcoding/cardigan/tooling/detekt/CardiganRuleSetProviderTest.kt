@@ -14,7 +14,7 @@ import java.util.ServiceLoader
 class CardiganRuleSetProviderTest {
     // tests.md: be-detekt-konsist C11
     @Test
-    fun `the provider exposes rule set cardigan with exactly NoMockingLibraries and NoKotlinResult`() {
+    fun `the provider exposes rule set cardigan with exactly its custom rules`() {
         val provider = CardiganRuleSetProvider()
 
         val ruleSet = provider.instance()
@@ -22,7 +22,7 @@ class CardiganRuleSetProviderTest {
         assertThat(provider.ruleSetId).isEqualTo(RuleSetId("cardigan"))
         assertThat(ruleSet.id).isEqualTo(RuleSetId("cardigan"))
         assertThat(ruleSet.rules.values.map { it(Config.empty)::class })
-            .containsExactlyInAnyOrder(NoMockingLibraries::class, NoKotlinResult::class)
+            .containsExactlyInAnyOrder(NoMockingLibraries::class, NoKotlinResult::class, LongComment::class)
     }
 
     // tests.md: be-detekt-konsist C13
