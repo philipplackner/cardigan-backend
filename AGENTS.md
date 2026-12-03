@@ -355,6 +355,24 @@ Static analysis:
 - Use the full task names. The `:tooling` tests and the Konsist checks run only when `:tooling:test` (or `tooling:test`), `konsist`, `:tooling:konsist` or `staticAnalysis` is requested literally. An abbreviation such as `./gradlew tooling:tes` skips them.
 - detekt uses its default rules plus the `cardigan` rule set from `:tooling`, with one shared config, `config/detekt/detekt.yml`, which holds only overrides. Rules that duplicate ktlint are off there. There is no baseline, so existing findings are reported, and any finding fails the run. `detekt` runs the type-resolution task of every source set (`detektMain`, `detektTest`, `detektTestFixtures`).
 - `cardigan:NoMockingLibraries` reports every import from `org.mockito` or `io.mockk` in test and test-fixture sources. Suppress it with `@Suppress("cardigan:NoMockingLibraries")`.
+- `cardigan:NoKotlinResult` reports every type that resolves to `kotlin.Result` and every `Result.success`/`Result.failure` call, in all sources. Throw the `:common` base exceptions instead. A project class named `Result` isn't reported.
+- Utility rules: the built-in `ForbiddenMethodCall`, `ForbiddenImport` and `ForbiddenAnnotation` are configured in the shared config so code uses the project's utilities. Each finding names the replacement. Our lists replace detekt's default lists for these rules.
+
+  | Scope (rule id) | Reported | Use instead |
+  |---|---|---|
+  | All sources (`ForbiddenMethodCall`) | `print`, `println`, and `print`/`println`/`printf`/`format` on a `PrintStream` (`System.out`, `System.err`) | An SLF4J logger |
+  | All sources (`ForbiddenMethodCall`) | `runCatching`, with or without a receiver | Let the exception reach `CommonExceptionHandler`; in tests AssertK `assertFailure` or a `catch` of the specific exception |
+  | All sources (`ForbiddenMethodCall`) | `now()` without a `Clock` on `Instant`, `LocalDate`, `LocalDateTime`, `LocalTime`, `OffsetDateTime`, `ZonedDateTime`, `OffsetTime`, `Year`, `YearMonth` and `MonthDay`, `System.currentTimeMillis()`, `Clock.systemUTC()`, `Clock.systemDefaultZone()`, `Clock.system(...)`, `Clock.tick*()`. `now(clock)` and `System.nanoTime()` are allowed | The injected `Clock` bean; in tests a hard-coded `Instant` or `MutableClock` |
+  | All sources (`ForbiddenMethodCall`) | Creating `java.util.Date`, `Calendar` or `GregorianCalendar` (`Date.from`, `Calendar.getInstance`, constructors) | `java.time` |
+  | All sources (`ForbiddenAnnotation`) | Every `jakarta.validation.constraints` annotation | `@Required`, `@ValidText`, `@ValidUuid`, `@ValidEnum`, `@ValidRange` |
+  | All sources (`ForbiddenImport`) | Imports from `com.fasterxml.jackson`, except `com.fasterxml.jackson.annotation` | Jackson 3 (`tools.jackson`) |
+  | Tests only (`ForbiddenMethodCall/tests`) | `Thread.sleep` in test and testFixtures sources | Awaitility |
+  | Main outside `:common` (`ForbiddenMethodCall/outsideCommon`) | Creating `ResponseStatusException` or `ErrorResponseException`, `ProblemDetail.forStatus`, `ProblemDetail.forStatusAndDetail` | The `:common` base exceptions and `problemDetail()` |
+  | Main outside `:common` (`ForbiddenImport/outsideCommon`) | Imports of `SecurityContextHolder` | `requestUserId` |
+  | Main outside `:common` (`ForbiddenImport/outsideCommon`) | Imports of `java.text.Normalizer` | `normalizeText`, `normalizePassword` |
+
+- The import-based rules miss a fully qualified use without an import.
+- An agreed exception to a utility rule or `cardigan:NoKotlinResult` gets `@Suppress("<rule id>")` on the smallest declaration that contains it, with a one-line comment that says why. A scoped instance takes its full id, such as `@Suppress("ForbiddenMethodCall/tests")`; `@Suppress("ForbiddenMethodCall")` silences only the all-sources instance. Never exempt files or paths in the shared config.
 - The Konsist checks read the main, test and testFixtures sources of `:app`, `:common`, `:user` and `:board`. They fail on any of these:
   - Domain allowlist: a file in a `domain` package (main and testFixtures) imports anything except `kotlin`, `java`, its own module's domain packages and `com.plcoding.cardigan.common.domain`. `:board` may also import `com.ibm.icu`.
   - Layer imports: an `api` package in main sources imports an `infra` package, `jakarta.persistence`, Spring Data, Spring JDBC, `java.sql`, `org.springframework.web.client` or `org.springframework.web.service`. A `service` package in main sources imports an `infra` or `api` package.

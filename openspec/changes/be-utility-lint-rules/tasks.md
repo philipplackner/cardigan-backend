@@ -29,8 +29,8 @@
 
 ## 6. Docs
 
-- [ ] 6.1 In AGENTS.md under Static analysis, list the utility rules with their replacement and scope (all sources / tests only / main outside `:common`), the suppression convention (`@Suppress` on the smallest declaration plus a why comment), and `cardigan:NoKotlinResult` next to `cardigan:NoMockingLibraries`. Follow the no-run-time-claims rule. Verify by reading it against the spec delta.
-- [ ] 6.2 Run `./gradlew build` and commit (`docs: ...`).
+- [x] 6.1 In AGENTS.md under Static analysis, list the utility rules with their replacement and scope (all sources / tests only / main outside `:common`), the suppression convention (`@Suppress` on the smallest declaration plus a why comment), and `cardigan:NoKotlinResult` next to `cardigan:NoMockingLibraries`. Follow the no-run-time-claims rule. Verify by reading it against the spec delta.
+- [x] 6.2 Run `./gradlew build` and commit (`docs: ...`).
 
 ## 7. Integration check
 
