@@ -353,8 +353,12 @@ Static analysis:
 
 - Static analysis runs only on demand. `build`, `check`, `test` and CI never run detekt, the Konsist checks or the `:tooling` tests.
 - Use the full task names. The `:tooling` tests and the Konsist checks run only when `:tooling:test` (or `tooling:test`), `konsist`, `:tooling:konsist` or `staticAnalysis` is requested literally. An abbreviation such as `./gradlew tooling:tes` skips them.
-- detekt uses its default rules plus the `cardigan` rule set from `:tooling`, with one shared config, `config/detekt/detekt.yml`, which holds only overrides. Rules that duplicate ktlint are off there. There is no baseline, so existing findings are reported, and any finding fails the run. `detekt` runs the type-resolution task of every source set (`detektMain`, `detektTest`, `detektTestFixtures`).
+- detekt uses its default rules plus the `cardigan` rule set from `:tooling`, with one shared config, `config/detekt/detekt.yml`, which holds only overrides. Rules that duplicate ktlint are off there. There is no baseline, so existing findings are reported, and any finding with severity error fails the run. Every rule is an error except `cardigan:LongComment`, which is a warning. `detekt` runs the type-resolution task of every source set (`detektMain`, `detektTest`, `detektTestFixtures`).
 - `cardigan:NoMockingLibraries` reports every import from `org.mockito` or `io.mockk` in test and test-fixture sources. Suppress it with `@Suppress("cardigan:NoMockingLibraries")`.
+- Documentation rules, in all sources:
+  - `DocumentationOverPrivateFunction` and `DocumentationOverPrivateProperty` (errors) report KDoc on private functions and properties. Delete the KDoc, or keep a real reason as a short `//` comment.
+  - `OutdatedDocumentation` (error) reports a KDoc whose `@param`/`@property` tags don't match the signature: names, order and the full set. A KDoc without these tags isn't checked.
+  - `cardigan:LongComment` (warning) reports a `//` or `/* */` comment with 3 or more lines or 150 or more characters. `//` lines directly below each other count as one comment, and the length counts all its lines joined by one space. KDoc isn't checked. For each warning, remove the comment if it says what the code does. If it explains a reason the code can't show, shorten it to one line or start it with `why:`. Comments starting with `why:` or `Break vectors:` are never reported. Don't use `@Suppress` for this rule. Like every `cardigan` rule, it doesn't run on build-logic.
 - `cardigan:NoKotlinResult` reports every type that resolves to `kotlin.Result` and every `Result.success`/`Result.failure` call, in all sources. Throw the `:common` base exceptions instead. A project class named `Result` isn't reported.
 - Utility rules: the built-in `ForbiddenMethodCall`, `ForbiddenImport` and `ForbiddenAnnotation` are configured in the shared config so code uses the project's utilities. Each finding names the replacement. Our lists replace detekt's default lists for these rules.
 
@@ -381,7 +385,7 @@ Static analysis:
   - Source-set guards: a subproject lacks `src/main/kotlin` or `src/test/kotlin`, or the checked sources have no Kotlin file for main and test of a checked module or for testFixtures of `:common` and `:user`.
 - These rules are enforced only by `./gradlew konsist` and `./gradlew staticAnalysis`. `build` and CI don't check domain imports.
 - Konsist sees only import directives. A fully qualified reference without an import isn't caught.
-- `staticAnalysis` runs detekt and the Konsist checks even when one of them fails, and fails at the end with one message when either found something. It doesn't run ktlint.
+- `staticAnalysis` runs detekt and the Konsist checks even when one of them fails, and fails at the end with one message when detekt found an error or a Konsist check failed. It lists every detekt warning as `path:line: message [rule]` and never fails on warnings. It doesn't run ktlint.
 - Reports: HTML and SARIF per source set in `<module>/build/reports/detekt/` (build-logic: `build-logic/convention/build/reports/detekt/`), the merged SARIF in `build/reports/detekt/merge.sarif`, and the Konsist results in `tooling/build/reports/tests/konsist/`. They are also written when detekt fails.
 - New modules opt in to detekt with `alias(libs.plugins.convention.detekt)`. `:tooling` doesn't take part in coverage or mutation testing.
 

@@ -38,16 +38,45 @@ All analyzed code SHALL use detekt's default rule set and one config file at `co
 - **WHEN** existing code has findings and `./gradlew detekt` runs
 - **THEN** every finding is reported; none is hidden by a baseline
 
-### Requirement: detekt fails on any finding
-A requested detekt run SHALL fail when it reports at least one finding and SHALL succeed when it reports none.
+### Requirement: detekt fails on any error
+A requested detekt run SHALL fail when it reports at least one finding with severity error and SHALL succeed when it reports none. Findings with severity warning SHALL be reported but SHALL NOT fail the run. Every rule SHALL have severity error except `cardigan:LongComment`, which SHALL have severity warning.
 
-#### Scenario: One finding
-- **WHEN** an analyzed module has one finding and `./gradlew detekt` runs
+#### Scenario: One error
+- **WHEN** an analyzed module has one finding with severity error and `./gradlew detekt` runs
 - **THEN** the command fails and names the finding
+
+#### Scenario: Only warnings
+- **WHEN** the only findings of the analyzed code are `cardigan:LongComment` warnings and `./gradlew detekt` runs
+- **THEN** the command succeeds and the warnings are in the reports
 
 #### Scenario: Clean code
 - **WHEN** no analyzed code has a finding and `./gradlew detekt` runs
 - **THEN** the command succeeds
+
+### Requirement: KDoc on private functions and properties is flagged
+detekt SHALL report, as errors and in all sources, a KDoc on a private function or a private property, through the built-in `DocumentationOverPrivateFunction` and `DocumentationOverPrivateProperty`. A `//` comment above them SHALL NOT be reported by these rules.
+
+#### Scenario: KDoc on a private function
+- **WHEN** a private function in main or test sources has a KDoc and `./gradlew detekt` runs
+- **THEN** `DocumentationOverPrivateFunction` reports it and the run fails
+
+### Requirement: Outdated KDoc tags are flagged
+detekt SHALL report, as an error and in all sources, a KDoc whose `@param` and `@property` tags don't match the declaration's parameters, type parameters and constructor properties in names, order and completeness, through the built-in `OutdatedDocumentation` with its default settings. A KDoc without these tags SHALL NOT be checked.
+
+#### Scenario: Renamed parameter
+- **WHEN** a parameter is renamed and its `@param` tag keeps the old name, and `./gradlew detekt` runs
+- **THEN** `OutdatedDocumentation` reports the KDoc and the run fails
+
+### Requirement: Long comments are flagged as warnings
+`cardigan:LongComment` SHALL report, as a warning and in all sources, a `//` or `/* */` comment with 3 or more non-empty lines or 150 or more characters of text. `//` comments on directly consecutive lines, each on its own line, SHALL count as one comment; a trailing comment after code SHALL count alone. The text SHALL be the comment's lines without the comment syntax and surrounding whitespace, joined by one space. KDoc SHALL NOT be checked. A comment whose text starts with `why:` or `Break vectors:` (case-sensitive) SHALL NOT be reported. The limits and prefixes SHALL be the rule's config (`maxLines: 2`, `maxLength: 149`, `exemptPrefixes`) in `config/detekt/detekt.yml`.
+
+#### Scenario: Three comment lines
+- **WHEN** a function contains three consecutive `//` lines and `./gradlew detekt` runs
+- **THEN** `cardigan:LongComment` reports one warning at the first line and the run succeeds
+
+#### Scenario: Why marker
+- **WHEN** the same comment starts with `why:`
+- **THEN** it is not reported
 
 ### Requirement: detekt can run for one module
 `./gradlew :<module>:detekt` SHALL analyze only that module. There SHALL be no property that selects modules.
@@ -121,11 +150,15 @@ Each `NoMockingLibraries` finding SHALL have exactly the message `Import of '<pa
 - **THEN** the import is reported
 
 ### Requirement: One command runs all static analysis
-`./gradlew staticAnalysis` SHALL run detekt for every analyzed module and the Konsist checks. Both SHALL run even when the other fails. The command SHALL fail when either found something and succeed only when both are clean.
+`./gradlew staticAnalysis` SHALL run detekt for every analyzed module and the Konsist checks. Both SHALL run even when the other fails. The command SHALL fail when detekt found an error or a Konsist check failed, and succeed otherwise. It SHALL list every detekt warning with its path, line, message and rule, and SHALL NOT fail on warnings.
 
 #### Scenario: detekt fails
-- **WHEN** detekt has a finding, the Konsist checks are clean, and `./gradlew staticAnalysis` runs
+- **WHEN** detekt has a finding with severity error, the Konsist checks are clean, and `./gradlew staticAnalysis` runs
 - **THEN** the Konsist checks still run and the command fails
+
+#### Scenario: Only warnings
+- **WHEN** detekt's only findings are warnings and the Konsist checks are clean
+- **THEN** `./gradlew staticAnalysis` lists each warning and succeeds
 
 #### Scenario: Both clean
 - **WHEN** neither tool finds anything
