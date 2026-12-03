@@ -11,7 +11,7 @@
 ## 3. Fix existing findings
 
 - [x] 3.1 Replace the 9 `runCatching` uses in `AuthServiceRegisterLoginTest`, `AuthServiceIntegrationTest`, `BoardIntegrationTest` and `LabelServiceIntegrationTest` as design decision 8 describes (AssertK `assertFailure`, or `try`/`catch` of the expected exception). Replace the `kotlin.Result` helpers with the test-only `Outcome<T>` type from the same decision, including their callers in `BoardConcurrencyIntegrationTest`. Verify with `./gradlew :user:test :board:test` passing and `grep -rnE 'runCatching|Result<' */src/test` finding nothing.
-- [ ] 3.2 Give `JwtSecretStartupTest` a fixed clock at a hard-coded instant instead of `Clock.systemUTC()`. Verify with `./gradlew :common:test` passing.
+- [x] 3.2 Give `JwtSecretStartupTest` a fixed clock at a hard-coded instant instead of `Clock.systemUTC()`. Verify with `./gradlew :common:test` passing.
 - [ ] 3.3 Move `BcryptPasswordHasherTest`'s `awaitRunning` poll and 200 ms hold to Awaitility (design decision 8), keeping every assertion. Verify with `./gradlew :user:test` passing and no `Thread.sleep` left in `*/src/test`.
 - [ ] 3.4 Run `./gradlew build` and commit the test fixes and the dependency (`test: ...` / `build: ...` commits per CLAUDE.md).
 

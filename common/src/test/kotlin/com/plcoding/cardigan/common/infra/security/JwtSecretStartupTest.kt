@@ -17,6 +17,8 @@ import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.Base64
 import javax.crypto.SecretKey
 
@@ -26,7 +28,7 @@ class JwtSecretStartupTest {
     @Import(JwtConfig::class)
     class JwtOnlyConfig {
         @Bean
-        fun clock(): Clock = Clock.systemUTC()
+        fun clock(): Clock = Clock.fixed(Instant.parse("2026-11-15T09:15:30Z"), ZoneOffset.UTC)
     }
 
     private fun start(secret: String?): ConfigurableApplicationContext {
