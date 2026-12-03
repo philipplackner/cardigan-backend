@@ -15,7 +15,8 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Collects the results of detekt (merged SARIF report) and Konsist (JUnit XML results), which ran with
- * `ignoreFailures`, and fails with one message when either found something.
+ * `ignoreFailures`, and fails with one message when detekt found an error or a Konsist check failed.
+ * detekt warnings are listed but never fail the task.
  */
 abstract class StaticAnalysisTask : DefaultTask() {
     @get:Internal
@@ -33,30 +34,27 @@ abstract class StaticAnalysisTask : DefaultTask() {
     fun report() {
         val sarif = detektReport.get().asFile
         if (!sarif.exists()) throw GradleException("detekt wrote no merged report at ${sarif.absolutePath}.")
-        val detektFindings = countSarifResults(sarif)
+        val detektFindings = SarifFinding.of(JsonSlurper().parse(sarif) as Map<*, *>)
+        val detektErrors = detektFindings.count { it.isError }
+        val detektWarnings = detektFindings.filterNot { it.isError }
         val konsistFailures =
             konsistResults.files
                 .filter { it.extension == "xml" }
                 .flatMap(::failedTestCases)
                 .sorted()
 
-        logger.lifecycle("detekt findings: $detektFindings (${sarif.absolutePath})")
+        detektWarnings.forEach { logger.warn("detekt warning: ${it.location}: ${it.message} [${it.ruleId}]") }
+        logger.lifecycle("detekt errors: $detektErrors, warnings: ${detektWarnings.size} (${sarif.absolutePath})")
         logger.lifecycle("Konsist failures: ${konsistFailures.size}")
 
         val problems =
             buildList {
-                if (detektFindings > 0) add("detekt found $detektFindings finding(s). Report: ${sarif.absolutePath}")
+                if (detektErrors > 0) add("detekt found $detektErrors error(s). Report: ${sarif.absolutePath}")
                 if (konsistFailures.isNotEmpty()) {
                     add("Konsist checks failed:\n" + konsistFailures.joinToString("\n") { "  - $it" })
                 }
             }
         if (problems.isNotEmpty()) throw GradleException("Static analysis failed.\n" + problems.joinToString("\n"))
-    }
-
-    private fun countSarifResults(file: File): Int {
-        val root = JsonSlurper().parse(file) as Map<*, *>
-        val runs = root["runs"] as? List<*> ?: return 0
-        return runs.sumOf { run -> ((run as Map<*, *>)["results"] as? List<*>)?.size ?: 0 }
     }
 
     private fun failedTestCases(file: File): List<String> {

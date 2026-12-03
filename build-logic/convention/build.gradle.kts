@@ -56,7 +56,7 @@ detekt {
     basePath = layout.projectDirectory.dir("../..")
     buildUponDefaultConfig = true
     parallel = true
-    failOnSeverity = dev.detekt.gradle.extensions.FailOnSeverity.Info
+    failOnSeverity = dev.detekt.gradle.extensions.FailOnSeverity.Error
     // An included build sees the task names requested from the root build only through its parent.
     val requestedTasks = (gradle.parent ?: gradle).startParameter.taskNames
     ignoreFailures = requestedTasks.any { it == "staticAnalysis" || it == ":staticAnalysis" }

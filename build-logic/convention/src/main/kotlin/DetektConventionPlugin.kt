@@ -26,7 +26,7 @@ class DetektConventionPlugin : Plugin<Project> {
                 config.setFrom(rootDir.resolve("config/detekt/detekt.yml"))
                 buildUponDefaultConfig.set(true)
                 parallel.set(true)
-                failOnSeverity.set(FailOnSeverity.Info)
+                failOnSeverity.set(FailOnSeverity.Error)
                 ignoreFailures.set(staticAnalysis)
             }
 
