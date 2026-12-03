@@ -15,8 +15,8 @@ import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 
-/** Runs detekt's engine in-process with the shared `config/detekt/detekt.yml` and checks the documentation rules. */
-class DocumentationRulesDetektRunTest {
+/** Runs detekt's engine in-process with the shared `config/detekt/detekt.yml` and checks `cardigan:LongComment`. */
+class LongCommentDetektRunTest {
     @TempDir
     lateinit var root: Path
 
@@ -77,7 +77,7 @@ class DocumentationRulesDetektRunTest {
         }
         return checkNotNull(result.container) { "detekt returned no result\n$log" }
             .issues
-            .sortedBy { it.fileName() }
+            .sortedWith(compareBy({ it.fileName() }, { it.location.source.line }))
     }
 
     private fun Issue.fileName(): String = location.path.fileName.toString()
