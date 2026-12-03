@@ -12,6 +12,13 @@ comments:
   OutdatedDocumentation:
     active: true
 
+complexity:
+  CognitiveComplexMethod:
+    active: true
+    allowedComplexity: 12
+  NestedBlockDepth:
+    allowedDepth: 3
+
 empty-blocks:
   # duplicates ktlint
   EmptyClassBlock:
