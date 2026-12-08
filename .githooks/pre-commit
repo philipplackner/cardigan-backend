@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs the PRISM commit gate (.prism/prism.yml `gates.commit`) for a commit typed in a terminal.
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+exec ./prism run commit

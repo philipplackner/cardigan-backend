@@ -44,6 +44,10 @@ tasks.test {
     onlyIf("only runs when :tooling:test is requested") { requested }
 }
 
+tasks.named<Test>("unitTest") {
+    filter.excludeTestsMatching(konsistPackage)
+}
+
 tasks.register<Test>("konsist") {
     description = "Runs the Konsist architecture checks."
     group = "verification"
