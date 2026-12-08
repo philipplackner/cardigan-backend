@@ -41,7 +41,7 @@ gates:
       files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties"]
       run: ./gradlew {modules:unitTest}
 
-  push:                        # before the agent's git push, and the git pre-push hook
+  push:                        # before the agent's git push
     - name: integration tests
       files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties"]
       run: ./gradlew {modules:integrationTest}
