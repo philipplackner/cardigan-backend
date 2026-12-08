@@ -167,7 +167,6 @@ What unit tests **cannot** show, and must be covered by integration tests instea
 
 - `src/test/kotlin` of the module, in the same package as the class under test.
 - Name: `<ClassUnderTest>Test`. Test function names are backticked sentences describing the behavior: `` `adding a participant who is already in the chat does not duplicate them` ``.
-- Run: `./gradlew :chat:test`.
 - Fakes used by one module live in that module's `src/test/kotlin/.../fake`. Fakes used by several modules live in `:common`'s `src/testFixtures` and reach other modules through `testImplementation(testFixtures(project(":common")))` (added by the convention plugin).
 
 ---

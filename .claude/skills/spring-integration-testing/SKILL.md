@@ -427,18 +427,6 @@ What E2E tests must cover:
 
 ---
 
-## Running
-
-| Scope | Command |
-|---|---|
-| One module (unit + integration) | `./gradlew :chat:test` |
-| E2E | `./gradlew :app:test` |
-| Everything | `./gradlew test` |
-
-Docker must be running for Testcontainers.
-
----
-
 ## Anti-patterns
 
 | Anti-pattern | What to do instead |
