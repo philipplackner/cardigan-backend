@@ -5,5 +5,51 @@
       "verdict": "pass"
     }
   },
-  "steps": {}
+  "steps": {
+    "turn/detekt": {
+      "contracts": {
+        "B1": {
+          "detail": [
+            "no baseline"
+          ],
+          "verdict": "skip"
+        },
+        "B2": {
+          "detail": [
+            "no baseline"
+          ],
+          "verdict": "skip"
+        },
+        "F1": {
+          "detail": [
+            "no `fix` at this gate"
+          ],
+          "verdict": "skip"
+        },
+        "S1": {
+          "detail": [],
+          "verdict": "pass"
+        },
+        "S2": {
+          "detail": [],
+          "verdict": "pass"
+        },
+        "S3": {
+          "detail": [],
+          "verdict": "pass"
+        },
+        "S4": {
+          "detail": [
+            "no `clean`: the good sample is not proven"
+          ],
+          "verdict": "skip"
+        },
+        "S6": {
+          "detail": [],
+          "verdict": "pass"
+        }
+      },
+      "origin": "existing"
+    }
+  }
 }
