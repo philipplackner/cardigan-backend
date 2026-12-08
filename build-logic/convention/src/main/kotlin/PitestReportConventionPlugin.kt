@@ -3,8 +3,12 @@ import info.solidsoft.gradle.pitest.PitestTask
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.file.RegularFile
+import org.gradle.api.provider.Provider
+import org.gradle.api.tasks.TaskProvider
 import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
+import java.math.BigDecimal
 
 /**
  * Applied to the root project. Registers `mutationReport`, which runs PIT on the selected modules
@@ -59,53 +63,67 @@ class PitestReportConventionPlugin : Plugin<Project> {
                 )
 
             gradle.projectsEvaluated {
-                val rawModules =
-                    target.providers
-                        .gradleProperty(MUTATION_MODULES_PROPERTY)
-                        .orNull
-                val selectedNames = parseModuleSelection(MUTATION_MODULES_PROPERTY, rawModules, optedInPaths.keys)
-                val orderedPaths =
-                    if (rawModules == null) {
-                        selectedNames.map(optedInPaths::getValue).sorted()
-                    } else {
-                        rawModules
-                            .split(",")
-                            .map { it.trim().removePrefix(":") }
-                            .distinct()
-                            .map(optedInPaths::getValue)
-                    }
-                val selected = orderedPaths.map(target::project)
+                wireMutationReportToSelectedModules(
+                    report,
+                    optedInPaths,
+                    combinedReport,
+                    minScore,
+                )
+            }
+        }
+    }
 
-                val pitestTasks = selected.map { it.tasks.named<PitestTask>("pitest") }
-                val mutationXml =
-                    selected.associate { module ->
-                        module.path to
-                            module.layout.buildDirectory
-                                .file("reports/pitest/mutations.xml")
-                    }
+    private fun Project.wireMutationReportToSelectedModules(
+        report: TaskProvider<MutationReportTask>,
+        optedInPaths: Map<String, String>,
+        combinedReport: Provider<RegularFile>,
+        minScore: BigDecimal?,
+    ) {
+        val rawModules =
+            providers
+                .gradleProperty(MUTATION_MODULES_PROPERTY)
+                .orNull
+        val selectedNames = parseModuleSelection(MUTATION_MODULES_PROPERTY, rawModules, optedInPaths.keys)
+        val orderedPaths =
+            if (rawModules == null) {
+                selectedNames.map(optedInPaths::getValue).sorted()
+            } else {
+                rawModules
+                    .split(",")
+                    .map { name -> name.trim().removePrefix(":") }
+                    .distinct()
+                    .map(optedInPaths::getValue)
+            }
+        val selected = orderedPaths.map { path -> project(path) }
 
-                val aggregate =
-                    target.tasks.named<AggregateReportTask>("pitestReportAggregate") {
-                        dependsOn(pitestTasks)
-                        reportFile.set(combinedReport)
-                        val xmlFiles = mutationXml.values.toList()
-                        // PIT writes no mutations.xml for a module without mutants, and the aggregator fails with none at all.
-                        onlyIf("a selected module has mutants") {
-                            xmlFiles.any {
-                                it
-                                    .get()
-                                    .asFile.isFile
-                            }
-                        }
-                    }
+        val pitestTasks = selected.map { module -> module.tasks.named<PitestTask>("pitest") }
+        val mutationXml =
+            selected.associate { module ->
+                module.path to
+                    module.layout.buildDirectory
+                        .file("reports/pitest/mutations.xml")
+            }
 
-                report.configure {
-                    dependsOn(aggregate)
-                    modulePaths.set(orderedPaths)
-                    mutationXml.forEach { (path, file) -> mutationFiles.put(path, file) }
-                    minScore?.let { this.minScore.set(it) }
+        val aggregate =
+            tasks.named<AggregateReportTask>("pitestReportAggregate") {
+                dependsOn(pitestTasks)
+                reportFile.set(combinedReport)
+                val xmlFiles = mutationXml.values.toList()
+                // PIT writes no mutations.xml for a module without mutants, and the aggregator fails with none at all.
+                onlyIf("a selected module has mutants") {
+                    xmlFiles.any { file ->
+                        file
+                            .get()
+                            .asFile.isFile
+                    }
                 }
             }
+
+        report.configure {
+            dependsOn(aggregate)
+            modulePaths.set(orderedPaths)
+            mutationXml.forEach { (path, file) -> mutationFiles.put(path, file) }
+            minScore?.let { score -> this.minScore.set(score) }
         }
     }
 }

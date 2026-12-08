@@ -30,7 +30,7 @@ class JwtConfig {
             try {
                 Base64.getDecoder().decode(secret)
             } catch (_: IllegalArgumentException) {
-                throw IllegalStateException("JWT_SECRET is not valid base64")
+                error("JWT_SECRET is not valid base64")
             }
         check(bytes.size >= MIN_SECRET_BYTES) {
             "JWT_SECRET is too short: it must decode to at least $MIN_SECRET_BYTES bytes"

@@ -41,21 +41,14 @@ fun hasInvalidCharacter(
     var i = 0
     while (i < text.length) {
         val c = text[i]
+        val pairedSurrogate =
+            Character.isHighSurrogate(c) && i + 1 < text.length && Character.isLowSurrogate(text[i + 1])
         when {
-            Character.isHighSurrogate(c) -> {
-                if (i + 1 >= text.length || !Character.isLowSurrogate(text[i + 1])) return true
-                i++
-            }
-
-            Character.isLowSurrogate(c) -> {
-                return true
-            }
-
-            c < ' ' && !(allowLineBreaks && (c == '\t' || c == '\n' || c == '\r')) -> {
-                return true
-            }
+            pairedSurrogate -> i += 2
+            Character.isSurrogate(c) -> return true
+            c < ' ' && !(allowLineBreaks && (c == '\t' || c == '\n' || c == '\r')) -> return true
+            else -> i++
         }
-        i++
     }
     return false
 }

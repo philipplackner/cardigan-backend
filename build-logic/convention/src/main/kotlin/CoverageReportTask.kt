@@ -109,7 +109,7 @@ abstract class CoverageReportTask : DefaultTask() {
             min: BigDecimal?,
         ): String? {
             if (min == null || total == 0L) return null
-            if (BigDecimal(covered) * BigDecimal(100) >= min * BigDecimal(total)) return null
+            if (BigDecimal(covered) * BigDecimal(PERCENT) >= min * BigDecimal(total)) return null
             return "$metric coverage ${percent(2, RoundingMode.FLOOR)}% is below the required " +
                 "${min.stripTrailingZeros().toPlainString()}% ($property)."
         }
@@ -118,6 +118,6 @@ abstract class CoverageReportTask : DefaultTask() {
         private fun percent(
             scale: Int,
             rounding: RoundingMode,
-        ): BigDecimal = (BigDecimal(covered) * BigDecimal(100)).divide(BigDecimal(total), scale, rounding)
+        ): BigDecimal = (BigDecimal(covered) * BigDecimal(PERCENT)).divide(BigDecimal(total), scale, rounding)
     }
 }

@@ -4,6 +4,7 @@ import com.plcoding.cardigan.common.api.openapi.ApiErrors
 import com.plcoding.cardigan.common.api.validation.RequestValidator
 import com.plcoding.cardigan.common.domain.exception.ErrorCode
 import com.plcoding.cardigan.common.domain.exception.InvalidRefreshTokenException
+import com.plcoding.cardigan.common.domain.exception.StatusCodes
 import com.plcoding.cardigan.user.api.dto.AuthSessionDto
 import com.plcoding.cardigan.user.api.dto.AuthTokensDto
 import com.plcoding.cardigan.user.api.dto.LoginRequest
@@ -49,9 +50,9 @@ internal class AuthController(
             "With the `COOKIE` transport the refresh token is set in the `$COOKIE_NAME` cookie and left " +
                 "out of the body. With `BODY` it is in the body.",
     )
-    @ApiErrors(400, ErrorCode.VALIDATION_FAILED)
-    @ApiErrors(409, ErrorCode.CONFLICT)
-    @ApiErrors(429, ErrorCode.RATE_LIMITED)
+    @ApiErrors(StatusCodes.BAD_REQUEST, ErrorCode.VALIDATION_FAILED)
+    @ApiErrors(StatusCodes.CONFLICT, ErrorCode.CONFLICT)
+    @ApiErrors(StatusCodes.TOO_MANY_REQUESTS, ErrorCode.RATE_LIMITED)
     fun register(
         @RequestBody request: RegisterRequest,
         response: HttpServletResponse,
@@ -71,9 +72,9 @@ internal class AuthController(
             "With the `COOKIE` transport the refresh token is set in the `$COOKIE_NAME` cookie and left " +
                 "out of the body. With `BODY` it is in the body.",
     )
-    @ApiErrors(400, ErrorCode.VALIDATION_FAILED)
-    @ApiErrors(401, ErrorCode.INVALID_CREDENTIALS)
-    @ApiErrors(429, ErrorCode.RATE_LIMITED)
+    @ApiErrors(StatusCodes.BAD_REQUEST, ErrorCode.VALIDATION_FAILED)
+    @ApiErrors(StatusCodes.UNAUTHORIZED, ErrorCode.INVALID_CREDENTIALS)
+    @ApiErrors(StatusCodes.TOO_MANY_REQUESTS, ErrorCode.RATE_LIMITED)
     fun login(
         @RequestBody request: LoginRequest,
         response: HttpServletResponse,
@@ -94,8 +95,8 @@ internal class AuthController(
                 "`refreshToken` in the body is ignored, and the new refresh token is set in that cookie. A failed " +
                 "refresh clears the cookie. With `BODY` the refresh token is read from and returned in the body.",
     )
-    @ApiErrors(400, ErrorCode.VALIDATION_FAILED)
-    @ApiErrors(401, ErrorCode.INVALID_REFRESH_TOKEN)
+    @ApiErrors(StatusCodes.BAD_REQUEST, ErrorCode.VALIDATION_FAILED)
+    @ApiErrors(StatusCodes.UNAUTHORIZED, ErrorCode.INVALID_REFRESH_TOKEN)
     fun refresh(
         @Valid @RequestBody request: RefreshRequest,
         @Parameter(hidden = true) @CookieValue(name = COOKIE_NAME, required = false) cookie: String?,
@@ -125,7 +126,7 @@ internal class AuthController(
                 "`COOKIE` transport the refresh token is read from the `$COOKIE_NAME` cookie, `refreshToken` in the " +
                 "body is ignored, and the cookie is cleared. With `BODY` the refresh token is read from the body.",
     )
-    @ApiErrors(400, ErrorCode.VALIDATION_FAILED)
+    @ApiErrors(StatusCodes.BAD_REQUEST, ErrorCode.VALIDATION_FAILED)
     fun logout(
         @Valid @RequestBody request: LogoutRequest,
         @Parameter(hidden = true) @CookieValue(name = COOKIE_NAME, required = false) cookie: String?,

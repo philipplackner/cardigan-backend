@@ -10,7 +10,7 @@ import java.time.Duration
  */
 @ConfigurationProperties("cardigan.user.auth")
 data class AuthProperties(
-    val refreshTokenTtl: Duration = Duration.ofDays(30),
+    val refreshTokenTtl: Duration = Duration.ofDays(DEFAULT_REFRESH_TOKEN_TTL_DAYS),
     val sessionCleanupCron: String = "0 0 3 * * *",
 ) {
     init {
@@ -20,3 +20,5 @@ data class AuthProperties(
         ) { "session-cleanup-cron is not a cron expression" }
     }
 }
+
+private const val DEFAULT_REFRESH_TOKEN_TTL_DAYS = 30L

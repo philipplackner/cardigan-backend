@@ -17,6 +17,7 @@ import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import tools.jackson.databind.json.JsonMapper
 import java.time.Duration
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.CyclicBarrier
@@ -252,7 +253,7 @@ class LabelE2eTest : E2eTest() {
 
     @Test
     fun `user with 600 labels creates another one and lists all 601`() {
-        val names = (1..600).map { "label-%03d".format(it) }
+        val names = (1..600).map { "label-%03d".format(Locale.ROOT, it) }
         names.forEach { create(it) }
 
         create("label-601")

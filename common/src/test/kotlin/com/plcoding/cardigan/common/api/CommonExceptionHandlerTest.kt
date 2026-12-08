@@ -13,11 +13,7 @@ import com.plcoding.cardigan.common.api.web.PayloadTooLargeException
 import com.plcoding.cardigan.common.domain.exception.ErrorCode
 import com.plcoding.cardigan.common.domain.exception.FieldErrorCode
 import com.plcoding.cardigan.common.domain.exception.FieldOutOfRangeException
-import com.plcoding.cardigan.common.domain.exception.InvalidCredentialsException
-import com.plcoding.cardigan.common.domain.exception.InvalidRefreshTokenException
 import com.plcoding.cardigan.common.domain.exception.RateLimitedException
-import com.plcoding.cardigan.common.domain.exception.ResourceNotFoundException
-import com.plcoding.cardigan.common.domain.exception.UnauthenticatedException
 import com.plcoding.cardigan.common.domain.exception.UniquenessConflictException
 import com.plcoding.cardigan.common.fake.LogCapture
 import jakarta.validation.ConstraintViolation
@@ -148,7 +144,7 @@ class CommonExceptionHandlerTest {
 
     @Test
     fun `missing resource is NOT_FOUND`() {
-        assertProblem(handler.handleNotFound(ResourceNotFoundException()), ErrorCode.NOT_FOUND)
+        assertProblem(handler.handleNotFound(), ErrorCode.NOT_FOUND)
     }
 
     @Test
@@ -160,7 +156,7 @@ class CommonExceptionHandlerTest {
 
     @Test
     fun `unauthenticated request is UNAUTHENTICATED with a bearer challenge`() {
-        val response = handler.handleUnauthenticated(UnauthenticatedException())
+        val response = handler.handleUnauthenticated()
 
         assertProblem(response, ErrorCode.UNAUTHENTICATED)
         assertThat(response.headers[HttpHeaders.WWW_AUTHENTICATE]).isEqualTo(listOf("Bearer"))
@@ -168,7 +164,7 @@ class CommonExceptionHandlerTest {
 
     @Test
     fun `invalid credentials are INVALID_CREDENTIALS without a bearer challenge`() {
-        val response = handler.handleInvalidCredentials(InvalidCredentialsException())
+        val response = handler.handleInvalidCredentials()
 
         assertProblem(response, ErrorCode.INVALID_CREDENTIALS)
         assertThat(response.headers[HttpHeaders.WWW_AUTHENTICATE]).isNull()
@@ -176,7 +172,7 @@ class CommonExceptionHandlerTest {
 
     @Test
     fun `invalid refresh token is INVALID_REFRESH_TOKEN without a bearer challenge`() {
-        val response = handler.handleInvalidRefreshToken(InvalidRefreshTokenException())
+        val response = handler.handleInvalidRefreshToken()
 
         assertProblem(response, ErrorCode.INVALID_REFRESH_TOKEN)
         assertThat(response.headers[HttpHeaders.WWW_AUTHENTICATE]).isNull()
@@ -192,7 +188,7 @@ class CommonExceptionHandlerTest {
 
     @Test
     fun `body over the limit is PAYLOAD_TOO_LARGE`() {
-        assertProblem(handler.handlePayloadTooLarge(PayloadTooLargeException()), ErrorCode.PAYLOAD_TOO_LARGE)
+        assertProblem(handler.handlePayloadTooLarge(), ErrorCode.PAYLOAD_TOO_LARGE)
     }
 
     @Test

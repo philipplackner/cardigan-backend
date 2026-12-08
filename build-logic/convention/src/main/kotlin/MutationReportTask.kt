@@ -126,7 +126,8 @@ internal data class MutationCounts(
         MutationCounts(total + other.total, killed + other.killed, noCoverage + other.noCoverage)
 
     /** Whether the unrounded mutation score reaches [min] percent. No mutants count as met. */
-    fun meets(min: BigDecimal): Boolean = total == 0L || BigDecimal(killed) * BigDecimal(100) >= min * BigDecimal(total)
+    fun meets(min: BigDecimal): Boolean =
+        total == 0L || BigDecimal(killed) * BigDecimal(PERCENT) >= min * BigDecimal(total)
 
     fun scorePercent(): String = percent(killed, total)
 
@@ -147,6 +148,6 @@ internal data class MutationCounts(
         private fun percent(
             part: Long,
             whole: Long,
-        ): String = if (whole == 0L) "n/a" else String.format(Locale.ROOT, "%.1f%%", part * 100.0 / whole)
+        ): String = if (whole == 0L) "n/a" else String.format(Locale.ROOT, "%.1f%%", part.toDouble() * PERCENT / whole)
     }
 }

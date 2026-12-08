@@ -9,19 +9,35 @@ enum class ErrorCode(
     val title: String,
     val detail: String,
 ) {
-    VALIDATION_FAILED(400, "Validation failed", "One or more request fields are invalid. See fieldErrors."),
-    MALFORMED_REQUEST(400, "Malformed request", "The request body could not be read."),
-    UNAUTHENTICATED(401, "Unauthenticated", "A valid access token is required."),
-    INVALID_CREDENTIALS(401, "Invalid credentials", "The email or password is wrong."),
-    INVALID_REFRESH_TOKEN(401, "Invalid refresh token", "The refresh token is invalid or expired."),
-    NOT_FOUND(404, "Not found", "The requested resource does not exist."),
-    ROUTE_NOT_FOUND(404, "Route not found", "No endpoint matches the request method and path."),
-    CONFLICT(409, "Conflict", "The request conflicts with existing data. See fieldErrors."),
-    PAYLOAD_TOO_LARGE(413, "Payload too large", "The request body exceeds the size limit."),
-    UNSUPPORTED_MEDIA_TYPE(415, "Unsupported media type", "The request content type is not supported."),
-    INVALID_EXPORT_FILE(422, "Invalid export file", "The uploaded file is not a valid export file."),
-    RATE_LIMITED(429, "Rate limited", "Too many requests. Try again later."),
-    INTERNAL_ERROR(500, "Internal error", "An unexpected error occurred."),
+    VALIDATION_FAILED(
+        StatusCodes.BAD_REQUEST,
+        "Validation failed",
+        "One or more request fields are invalid. See fieldErrors.",
+    ),
+    MALFORMED_REQUEST(StatusCodes.BAD_REQUEST, "Malformed request", "The request body could not be read."),
+    UNAUTHENTICATED(StatusCodes.UNAUTHORIZED, "Unauthenticated", "A valid access token is required."),
+    INVALID_CREDENTIALS(StatusCodes.UNAUTHORIZED, "Invalid credentials", "The email or password is wrong."),
+    INVALID_REFRESH_TOKEN(
+        StatusCodes.UNAUTHORIZED,
+        "Invalid refresh token",
+        "The refresh token is invalid or expired.",
+    ),
+    NOT_FOUND(StatusCodes.NOT_FOUND, "Not found", "The requested resource does not exist."),
+    ROUTE_NOT_FOUND(StatusCodes.NOT_FOUND, "Route not found", "No endpoint matches the request method and path."),
+    CONFLICT(StatusCodes.CONFLICT, "Conflict", "The request conflicts with existing data. See fieldErrors."),
+    PAYLOAD_TOO_LARGE(StatusCodes.CONTENT_TOO_LARGE, "Payload too large", "The request body exceeds the size limit."),
+    UNSUPPORTED_MEDIA_TYPE(
+        StatusCodes.UNSUPPORTED_MEDIA_TYPE,
+        "Unsupported media type",
+        "The request content type is not supported.",
+    ),
+    INVALID_EXPORT_FILE(
+        StatusCodes.UNPROCESSABLE_CONTENT,
+        "Invalid export file",
+        "The uploaded file is not a valid export file.",
+    ),
+    RATE_LIMITED(StatusCodes.TOO_MANY_REQUESTS, "Rate limited", "Too many requests. Try again later."),
+    INTERNAL_ERROR(StatusCodes.INTERNAL_SERVER_ERROR, "Internal error", "An unexpected error occurred."),
     ;
 
     val type: String = "urn:cardigan:problem:" + name.lowercase().replace('_', '-')

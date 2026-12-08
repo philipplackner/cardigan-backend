@@ -112,23 +112,20 @@ class CommonExceptionHandler : ResponseEntityExceptionHandler() {
         )
 
     @ExceptionHandler(ResourceNotFoundException::class)
-    fun handleNotFound(ex: ResourceNotFoundException): ResponseEntity<ProblemDetail> = problem(ErrorCode.NOT_FOUND)
+    fun handleNotFound(): ResponseEntity<ProblemDetail> = problem(ErrorCode.NOT_FOUND)
 
     @ExceptionHandler(UniquenessConflictException::class)
     fun handleConflict(ex: UniquenessConflictException): ResponseEntity<ProblemDetail> =
         problem(ErrorCode.CONFLICT, listOf(ProblemFieldError(ex.field, FieldErrorCode.ALREADY_USED)))
 
     @ExceptionHandler(UnauthenticatedException::class)
-    fun handleUnauthenticated(ex: UnauthenticatedException): ResponseEntity<ProblemDetail> =
-        problem(ErrorCode.UNAUTHENTICATED)
+    fun handleUnauthenticated(): ResponseEntity<ProblemDetail> = problem(ErrorCode.UNAUTHENTICATED)
 
     @ExceptionHandler(InvalidCredentialsException::class)
-    fun handleInvalidCredentials(ex: InvalidCredentialsException): ResponseEntity<ProblemDetail> =
-        problem(ErrorCode.INVALID_CREDENTIALS)
+    fun handleInvalidCredentials(): ResponseEntity<ProblemDetail> = problem(ErrorCode.INVALID_CREDENTIALS)
 
     @ExceptionHandler(InvalidRefreshTokenException::class)
-    fun handleInvalidRefreshToken(ex: InvalidRefreshTokenException): ResponseEntity<ProblemDetail> =
-        problem(ErrorCode.INVALID_REFRESH_TOKEN)
+    fun handleInvalidRefreshToken(): ResponseEntity<ProblemDetail> = problem(ErrorCode.INVALID_REFRESH_TOKEN)
 
     @ExceptionHandler(RateLimitedException::class)
     fun handleRateLimited(ex: RateLimitedException): ResponseEntity<ProblemDetail> {
@@ -141,8 +138,7 @@ class CommonExceptionHandler : ResponseEntityExceptionHandler() {
     }
 
     @ExceptionHandler(PayloadTooLargeException::class)
-    fun handlePayloadTooLarge(ex: PayloadTooLargeException): ResponseEntity<ProblemDetail> =
-        problem(ErrorCode.PAYLOAD_TOO_LARGE)
+    fun handlePayloadTooLarge(): ResponseEntity<ProblemDetail> = problem(ErrorCode.PAYLOAD_TOO_LARGE)
 
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(ex: Exception): ResponseEntity<ProblemDetail> {

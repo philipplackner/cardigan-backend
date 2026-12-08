@@ -67,6 +67,8 @@ data class WidgetDto(
     val secret: String?,
 )
 
+// The parameters only exist so springdoc documents them; the methods are never called.
+@Suppress("UnusedParameter")
 @RestController
 @Tag(name = "Widgets")
 class WidgetController {

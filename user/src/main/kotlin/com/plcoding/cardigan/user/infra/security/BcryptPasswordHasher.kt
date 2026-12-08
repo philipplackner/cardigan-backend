@@ -58,7 +58,7 @@ class BcryptPasswordHasher internal constructor(
         )
 
     private fun randomPassword(): String =
-        Base64.getEncoder().encodeToString(ByteArray(32).also { SecureRandom().nextBytes(it) })
+        Base64.getEncoder().encodeToString(ByteArray(RANDOM_PASSWORD_BYTES).also { SecureRandom().nextBytes(it) })
 
     private fun <T> limited(block: () -> T): T {
         if (!permits.tryAcquire(waitTimeout.toNanos(), TimeUnit.NANOSECONDS)) {
@@ -74,6 +74,9 @@ class BcryptPasswordHasher internal constructor(
 
 internal fun retryAfterSeconds(waitTimeout: Duration): Long =
     waitTimeout
-        .plusNanos(999_999_999)
+        .plusSeconds(1)
+        .minusNanos(1)
         .toSeconds()
         .coerceAtLeast(1)
+
+private const val RANDOM_PASSWORD_BYTES = 32

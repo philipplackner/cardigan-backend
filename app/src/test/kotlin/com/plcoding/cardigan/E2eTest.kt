@@ -85,7 +85,7 @@ data class HttpResult(
 @Import(PostgresTestConfig::class, E2eTestConfig::class)
 abstract class E2eTest {
     @LocalServerPort
-    private var port: Int = 0
+    private lateinit var port: String
 
     @Autowired
     private lateinit var databaseCleaner: DatabaseCleaner

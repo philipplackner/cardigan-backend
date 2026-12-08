@@ -15,6 +15,7 @@ import com.plcoding.cardigan.common.api.openapi.ApiErrors
 import com.plcoding.cardigan.common.api.requestUserId
 import com.plcoding.cardigan.common.api.validation.RequestValidator
 import com.plcoding.cardigan.common.domain.exception.ErrorCode
+import com.plcoding.cardigan.common.domain.exception.StatusCodes
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.HttpStatus
@@ -40,8 +41,8 @@ class ColumnController(
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(operationId = "createColumn", summary = "Add a column at the end of a board")
-    @ApiErrors(400, ErrorCode.VALIDATION_FAILED)
-    @ApiErrors(404, ErrorCode.NOT_FOUND)
+    @ApiErrors(StatusCodes.BAD_REQUEST, ErrorCode.VALIDATION_FAILED)
+    @ApiErrors(StatusCodes.NOT_FOUND, ErrorCode.NOT_FOUND)
     fun createColumn(
         @RequestBody request: CreateColumnRequest,
         @PathVariable boardId: UUID,
@@ -53,8 +54,8 @@ class ColumnController(
 
     @PatchMapping("/{columnId}")
     @Operation(operationId = "updateColumn", summary = "Rename a column")
-    @ApiErrors(400, ErrorCode.VALIDATION_FAILED)
-    @ApiErrors(404, ErrorCode.NOT_FOUND)
+    @ApiErrors(StatusCodes.BAD_REQUEST, ErrorCode.VALIDATION_FAILED)
+    @ApiErrors(StatusCodes.NOT_FOUND, ErrorCode.NOT_FOUND)
     fun updateColumn(
         @RequestBody request: UpdateColumnRequest,
         @PathVariable boardId: UUID,
@@ -67,8 +68,8 @@ class ColumnController(
 
     @PostMapping("/{columnId}/move")
     @Operation(operationId = "moveColumn", summary = "Move a column to a position and get all columns of the board")
-    @ApiErrors(400, ErrorCode.VALIDATION_FAILED)
-    @ApiErrors(404, ErrorCode.NOT_FOUND)
+    @ApiErrors(StatusCodes.BAD_REQUEST, ErrorCode.VALIDATION_FAILED)
+    @ApiErrors(StatusCodes.NOT_FOUND, ErrorCode.NOT_FOUND)
     fun moveColumn(
         @RequestBody request: MoveColumnRequest,
         @PathVariable boardId: UUID,
@@ -82,7 +83,7 @@ class ColumnController(
     @DeleteMapping("/{columnId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "deleteColumn", summary = "Delete a column")
-    @ApiErrors(404, ErrorCode.NOT_FOUND)
+    @ApiErrors(StatusCodes.NOT_FOUND, ErrorCode.NOT_FOUND)
     fun deleteColumn(
         @PathVariable boardId: UUID,
         @PathVariable columnId: UUID,

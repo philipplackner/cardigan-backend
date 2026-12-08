@@ -14,6 +14,7 @@ import com.plcoding.cardigan.common.api.openapi.ApiErrors
 import com.plcoding.cardigan.common.api.requestUserId
 import com.plcoding.cardigan.common.api.validation.RequestValidator
 import com.plcoding.cardigan.common.domain.exception.ErrorCode
+import com.plcoding.cardigan.common.domain.exception.StatusCodes
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
@@ -39,8 +40,8 @@ class LabelController(
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(operationId = "createLabel", summary = "Create a label")
-    @ApiErrors(400, ErrorCode.VALIDATION_FAILED)
-    @ApiErrors(409, ErrorCode.CONFLICT)
+    @ApiErrors(StatusCodes.BAD_REQUEST, ErrorCode.VALIDATION_FAILED)
+    @ApiErrors(StatusCodes.CONFLICT, ErrorCode.CONFLICT)
     fun createLabel(
         @Valid @RequestBody request: CreateLabelRequest,
     ): LabelDto = labelService.create(requestUserId, request.toLabelName(), request.toLabelColor()).toLabelDto()
@@ -51,9 +52,9 @@ class LabelController(
 
     @PatchMapping("/{labelId}")
     @Operation(operationId = "updateLabel", summary = "Rename or recolor a label")
-    @ApiErrors(400, ErrorCode.VALIDATION_FAILED)
-    @ApiErrors(404, ErrorCode.NOT_FOUND)
-    @ApiErrors(409, ErrorCode.CONFLICT)
+    @ApiErrors(StatusCodes.BAD_REQUEST, ErrorCode.VALIDATION_FAILED)
+    @ApiErrors(StatusCodes.NOT_FOUND, ErrorCode.NOT_FOUND)
+    @ApiErrors(StatusCodes.CONFLICT, ErrorCode.CONFLICT)
     fun updateLabel(
         @RequestBody request: UpdateLabelRequest,
         @PathVariable labelId: UUID,
@@ -67,7 +68,7 @@ class LabelController(
     @DeleteMapping("/{labelId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "deleteLabel", summary = "Delete a label")
-    @ApiErrors(404, ErrorCode.NOT_FOUND)
+    @ApiErrors(StatusCodes.NOT_FOUND, ErrorCode.NOT_FOUND)
     fun deleteLabel(
         @PathVariable labelId: UUID,
     ) {

@@ -37,7 +37,7 @@ class KtlintConventionPlugin : Plugin<Project> {
             pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
                 afterEvaluate {
                     tasks.named("check") {
-                        setDependsOn(dependsOn.filterNot { it.isKtlintTask() })
+                        setDependsOn(dependsOn.filterNot { dependency -> dependency.isKtlintTask() })
                     }
                 }
             }

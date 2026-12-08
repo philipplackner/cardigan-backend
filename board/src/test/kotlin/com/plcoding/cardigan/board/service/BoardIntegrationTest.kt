@@ -49,7 +49,7 @@ class FailingColumnRepository(
 
     override fun save(column: Column): Column {
         saves++
-        if (saves == failOnSave) throw IllegalStateException("column save failed on purpose")
+        check(saves != failOnSave) { "column save failed on purpose" }
         return delegate.save(column)
     }
 }

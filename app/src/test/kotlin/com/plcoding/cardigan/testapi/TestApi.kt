@@ -81,7 +81,7 @@ class TestApiController(
     fun whoami(): WhoAmIDto = WhoAmIDto(requestUserId)
 
     @GetMapping("/boom")
-    fun boom(): Nothing = throw IllegalStateException("boom-marker from the endpoint")
+    fun boom(): Nothing = error("boom-marker from the endpoint")
 
     @PostMapping("/echo")
     fun echo(
@@ -138,9 +138,7 @@ class FailingTestFilter : OncePerRequestFilter() {
         response: HttpServletResponse,
         chain: FilterChain,
     ) {
-        if (request.requestURI == "/api/v1/test/boom-filter") {
-            throw IllegalStateException("boom-marker from the filter")
-        }
+        check(request.requestURI != "/api/v1/test/boom-filter") { "boom-marker from the filter" }
         chain.doFilter(request, response)
     }
 }

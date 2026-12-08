@@ -14,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import java.text.Normalizer
 import java.time.Duration
+import java.util.Locale
 
 class TextTest {
     @Nested
@@ -80,7 +81,7 @@ class TextTest {
                     } else {
                         Normalizer.normalize(text, Normalizer.Form.NFC)
                     }
-                assertThat(normalizeText(text), "U+%04X".format(code)).isEqualTo(expected)
+                assertThat(normalizeText(text), "U+%04X".format(Locale.ROOT, code)).isEqualTo(expected)
             }
         }
 

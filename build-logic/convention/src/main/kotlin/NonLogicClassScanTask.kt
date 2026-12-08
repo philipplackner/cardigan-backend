@@ -73,7 +73,7 @@ private class ClassFileHeader(
     companion object {
         fun read(input: DataInputStream): ClassFileHeader {
             require(input.readInt() == 0xCAFEBABE.toInt()) { "Not a class file" }
-            input.skipBytes(4)
+            input.skipBytes(MINOR_AND_MAJOR_VERSION_BYTES)
             val pool = readConstantPool(input)
             val utf8 = pool.utf8
             input.skipBytes(2)
@@ -106,28 +106,30 @@ private class ClassFileHeader(
             var index = 1
             while (index < count) {
                 when (val tag = input.readUnsignedByte()) {
-                    1 -> {
+                    CONSTANT_UTF8 -> {
                         utf8[index] = input.readUTF()
                     }
 
-                    7 -> {
+                    CONSTANT_CLASS -> {
                         classes[index] = input.readUnsignedShort()
                     }
 
-                    8, 16, 19, 20 -> {
+                    CONSTANT_STRING, CONSTANT_METHOD_TYPE, CONSTANT_MODULE, CONSTANT_PACKAGE -> {
                         input.skipBytes(2)
                     }
 
-                    15 -> {
-                        input.skipBytes(3)
+                    CONSTANT_METHOD_HANDLE -> {
+                        input.skipBytes(METHOD_HANDLE_INFO_BYTES)
                     }
 
-                    3, 4, 9, 10, 11, 12, 17, 18 -> {
-                        input.skipBytes(4)
+                    CONSTANT_INTEGER, CONSTANT_FLOAT, CONSTANT_FIELD_REF, CONSTANT_METHOD_REF,
+                    CONSTANT_INTERFACE_METHOD_REF, CONSTANT_NAME_AND_TYPE, CONSTANT_DYNAMIC, CONSTANT_INVOKE_DYNAMIC,
+                    -> {
+                        input.skipBytes(Int.SIZE_BYTES)
                     }
 
-                    5, 6 -> {
-                        input.skipBytes(8)
+                    CONSTANT_LONG, CONSTANT_DOUBLE -> {
+                        input.skipBytes(Long.SIZE_BYTES)
                         index++
                     }
 
@@ -142,7 +144,7 @@ private class ClassFileHeader(
 
         private fun skipMembers(input: DataInputStream) {
             repeat(input.readUnsignedShort()) {
-                input.skipBytes(6)
+                input.skipBytes(MEMBER_FLAGS_NAME_AND_DESCRIPTOR_BYTES)
                 repeat(input.readUnsignedShort()) {
                     input.skipBytes(2)
                     input.skipBytes(input.readInt())
@@ -175,7 +177,7 @@ private class ClassFileHeader(
             utf8: Map<Int, String>,
         ) {
             when (input.readUnsignedByte().toChar()) {
-                'e' -> input.skipBytes(4)
+                'e' -> input.skipBytes(ENUM_TYPE_AND_CONST_NAME_BYTES)
                 '@' -> readAnnotation(input, utf8)
                 '[' -> repeat(input.readUnsignedShort()) { skipElementValue(input, utf8) }
                 else -> input.skipBytes(2)
@@ -183,3 +185,27 @@ private class ClassFileHeader(
         }
     }
 }
+
+// Constant pool tags and entry sizes from JVMS chapter 4.4.
+private const val CONSTANT_UTF8 = 1
+private const val CONSTANT_INTEGER = 3
+private const val CONSTANT_FLOAT = 4
+private const val CONSTANT_LONG = 5
+private const val CONSTANT_DOUBLE = 6
+private const val CONSTANT_CLASS = 7
+private const val CONSTANT_STRING = 8
+private const val CONSTANT_FIELD_REF = 9
+private const val CONSTANT_METHOD_REF = 10
+private const val CONSTANT_INTERFACE_METHOD_REF = 11
+private const val CONSTANT_NAME_AND_TYPE = 12
+private const val CONSTANT_METHOD_HANDLE = 15
+private const val CONSTANT_METHOD_TYPE = 16
+private const val CONSTANT_DYNAMIC = 17
+private const val CONSTANT_INVOKE_DYNAMIC = 18
+private const val CONSTANT_MODULE = 19
+private const val CONSTANT_PACKAGE = 20
+
+private const val MINOR_AND_MAJOR_VERSION_BYTES = 4
+private const val METHOD_HANDLE_INFO_BYTES = 3
+private const val MEMBER_FLAGS_NAME_AND_DESCRIPTOR_BYTES = 6
+private const val ENUM_TYPE_AND_CONST_NAME_BYTES = 4

@@ -5,6 +5,7 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
+import java.math.BigDecimal
 
 /**
  * Applied to the root project. Merges the coverage of every module that applies `cardigan.kover`
@@ -32,89 +33,11 @@ class KoverReportConventionPlugin : Plugin<Project> {
             val minLine = parsePercent(MIN_LINE_PROPERTY, providers.gradleProperty(MIN_LINE_PROPERTY).orNull)
             val minBranch = parsePercent(MIN_BRANCH_PROPERTY, providers.gradleProperty(MIN_BRANCH_PROPERTY).orNull)
 
-            extensions.configure<KoverProjectExtension> {
-                reports {
-                    total {
-                        filters {
-                            excludes {
-                                annotatedBy(
-                                    "org.springframework.context.annotation.Configuration",
-                                    "org.springframework.boot.context.properties.ConfigurationProperties",
-                                    "org.springframework.boot.autoconfigure.SpringBootApplication",
-                                )
-                                classes("*ApplicationKt")
-                            }
-                        }
-                    }
-                }
-            }
+            excludeConfigurationClassesFromReports()
 
-            val xmlReport = layout.buildDirectory.file("reports/kover/report.xml")
-            val htmlReport = layout.buildDirectory.file("reports/kover/html/index.html")
+            registerReportTasks(minLine, minBranch)
 
-            tasks.register<CoverageReportTask>("coverageReport") {
-                group = "verification"
-                description = "Writes the merged coverage report and prints a summary. " +
-                    "Options: -P$MODULES_PROPERTY, -P$MIN_LINE_PROPERTY, -P$MIN_BRANCH_PROPERTY."
-                dependsOn("koverXmlReport", "koverHtmlReport")
-                this.xmlReport.set(xmlReport)
-                this.htmlReport.set(htmlReport)
-                minLine?.let { this.minLine.set(it) }
-                minBranch?.let { this.minBranch.set(it) }
-            }
-
-            tasks.register<CoverageDiffTask>("coverageDiff") {
-                group = "verification"
-                description = "Shows coverage of the lines changed since the merge base with a base ref. " +
-                    "Options: -P$MODULES_PROPERTY, -P$COMPARE_BRANCH_PROPERTY (default origin/master)."
-                dependsOn("koverXmlReport")
-                this.xmlReport.set(xmlReport)
-                this.htmlReport.set(layout.buildDirectory.file("reports/diff-coverage/index.html"))
-                repositoryRoot.set(layout.projectDirectory)
-                compareBranch.set(providers.gradleProperty(COMPARE_BRANCH_PROPERTY).orElse("origin/master"))
-                diffCoverVersion.set(libs.version("diff-cover"))
-                excludeNewer.set(libs.version("diff-cover-exclude-newer"))
-            }
-
-            gradle.projectsEvaluated {
-                val selected =
-                    parseModuleSelection(
-                        MODULES_PROPERTY,
-                        target.providers
-                            .gradleProperty(MODULES_PROPERTY)
-                            .orNull,
-                        optedInPaths.keys,
-                    )
-                if (selected.size < optedInPaths.size) {
-                    target.extensions.configure<KoverProjectExtension> {
-                        reports {
-                            total {
-                                filtersAppend {
-                                    includes {
-                                        projects.addAll(selected.map { optedInPaths.getValue(it) })
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                target.tasks.named<CoverageReportTask>("coverageReport") {
-                    modules.set(selected)
-                }
-                target.tasks.named<CoverageDiffTask>("coverageDiff") {
-                    sourceRoots.set(
-                        optedInPaths.values.map { path ->
-                            target
-                                .project(
-                                    path,
-                                ).projectDir
-                                .resolve("src/main/kotlin")
-                                .relativeTo(target.rootDir)
-                                .invariantSeparatorsPath
-                        },
-                    )
-                }
-            }
+            gradle.projectsEvaluated { limitReportsToSelectedModules(optedInPaths) }
 
             gradle.taskGraph.whenReady {
                 val needsInstrumentation = allTasks.any { isCoverageReportTask(it.name) }
@@ -124,6 +47,95 @@ class KoverReportConventionPlugin : Plugin<Project> {
                     )
                 }
             }
+        }
+    }
+
+    private fun Project.excludeConfigurationClassesFromReports() {
+        extensions.configure<KoverProjectExtension> {
+            reports {
+                total {
+                    filters {
+                        excludes {
+                            annotatedBy(
+                                "org.springframework.context.annotation.Configuration",
+                                "org.springframework.boot.context.properties.ConfigurationProperties",
+                                "org.springframework.boot.autoconfigure.SpringBootApplication",
+                            )
+                            classes("*ApplicationKt")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun Project.registerReportTasks(
+        minLine: BigDecimal?,
+        minBranch: BigDecimal?,
+    ) {
+        val xmlReport = layout.buildDirectory.file("reports/kover/report.xml")
+        val htmlReport = layout.buildDirectory.file("reports/kover/html/index.html")
+
+        tasks.register<CoverageReportTask>("coverageReport") {
+            group = "verification"
+            description = "Writes the merged coverage report and prints a summary. " +
+                "Options: -P$MODULES_PROPERTY, -P$MIN_LINE_PROPERTY, -P$MIN_BRANCH_PROPERTY."
+            dependsOn("koverXmlReport", "koverHtmlReport")
+            this.xmlReport.set(xmlReport)
+            this.htmlReport.set(htmlReport)
+            minLine?.let { this.minLine.set(it) }
+            minBranch?.let { this.minBranch.set(it) }
+        }
+
+        tasks.register<CoverageDiffTask>("coverageDiff") {
+            group = "verification"
+            description = "Shows coverage of the lines changed since the merge base with a base ref. " +
+                "Options: -P$MODULES_PROPERTY, -P$COMPARE_BRANCH_PROPERTY (default origin/master)."
+            dependsOn("koverXmlReport")
+            this.xmlReport.set(xmlReport)
+            this.htmlReport.set(layout.buildDirectory.file("reports/diff-coverage/index.html"))
+            repositoryRoot.set(layout.projectDirectory)
+            compareBranch.set(providers.gradleProperty(COMPARE_BRANCH_PROPERTY).orElse("origin/master"))
+            diffCoverVersion.set(libs.version("diff-cover"))
+            excludeNewer.set(libs.version("diff-cover-exclude-newer"))
+        }
+    }
+
+    private fun Project.limitReportsToSelectedModules(optedInPaths: Map<String, String>) {
+        val selected =
+            parseModuleSelection(
+                MODULES_PROPERTY,
+                providers
+                    .gradleProperty(MODULES_PROPERTY)
+                    .orNull,
+                optedInPaths.keys,
+            )
+        if (selected.size < optedInPaths.size) {
+            extensions.configure<KoverProjectExtension> {
+                reports {
+                    total {
+                        filtersAppend {
+                            includes {
+                                projects.addAll(selected.map { optedInPaths.getValue(it) })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        tasks.named<CoverageReportTask>("coverageReport") {
+            modules.set(selected)
+        }
+        tasks.named<CoverageDiffTask>("coverageDiff") {
+            sourceRoots.set(
+                optedInPaths.values.map { path ->
+                    project(path)
+                        .projectDir
+                        .resolve("src/main/kotlin")
+                        .relativeTo(rootDir)
+                        .invariantSeparatorsPath
+                },
+            )
         }
     }
 }

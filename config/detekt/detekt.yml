@@ -16,8 +16,16 @@ complexity:
   CognitiveComplexMethod:
     active: true
     allowedComplexity: 12
+  LongParameterList:
+    active: false
   NestedBlockDepth:
     allowedDepth: 3
+  TooManyFunctions:
+    active: false
+
+performance:
+  SpreadOperator:
+    active: false
 
 empty-blocks:
   # duplicates ktlint
@@ -25,6 +33,15 @@ empty-blocks:
     active: false
 
 style:
+  AbstractClassCanBeConcreteClass:
+    active: false
+  AbstractClassCanBeInterface:
+    active: false
+  ReturnCount:
+    max: 3
+    excludeGuardClauses: true
+  VarCouldBeVal:
+    ignoreLateinitVar: true
   # Utility rules: each entry names the project utility to use instead. Our lists replace detekt's defaults.
   ForbiddenAnnotation:
     active: true
