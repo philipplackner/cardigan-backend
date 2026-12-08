@@ -40,3 +40,26 @@ out/
 .kotlin
 
 .env
+# --- PRISM ------------------------------------------------------------------
+# Appended by setup. Every line is here because PRISM ADDS something to your
+# repository that git would otherwise offer to commit.
+# PRISM ships Python under .prism/ and executes it.
+__pycache__/
+*.pyc
+# LIVE GATE VERDICTS, and the one line here that prevents a false pass rather
+# than a large diff. The Stop gate short-circuits on a turn-fingerprint match,
+# so a committed verdict grants a PASS to every machine that pulls it — for a
+# tree that machine never built.
+.prism/verify/state/
+# The installer's working state between its steps (detection, answers, what it
+# placed). INSTALL-RECORD.md is what to commit; this is what it was written from.
+.prism/install/
+# The self-extracting installer, if you dropped it in the repository root. What
+# it installs is already in .prism/ and ./prism.
+/prism-verify
+/prism-verify-*.zip
+# NOT IGNORED, DELIBERATELY: your tools' baseline files (a step's
+# `baseline.files` in .prism/prism.yml). They are the record of the findings
+# this repository has agreed to defer, and they must be COMMITTED. Ignore them
+# and every teammate is met with findings the team already decided not to block
+# on. Generated, and still yours to keep.

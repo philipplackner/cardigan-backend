@@ -1,0 +1,214 @@
+#!/bin/sh
+# prism — PRISM's command inside a repository. Lands at the repository root and
+# is COMMITTED.
+#
+# A THIN DISPATCHER. Everything this does is a library the gates also use:
+# what a step is and which modules exist (lib/config.py, lib/modules.py), what
+# runs (lib/gate.py), what is suppressed (lib/baseline.py), what coverage says
+# (lib/coverage.py), what blocks (lib/posture.py). A verb that carried its own
+# copy of any of that would be a second answer to a question the gates already
+# answer, and 0.x learned that two answers drift.
+#
+# The verbs, and nothing else since 1.0 (a clean break, ADR 0004):
+#
+#   status     what blocks, what is suppressed, what coverage says; only reads
+#   baseline   record today's findings in each tool's own baseline, and burn
+#              them down (count, group, list, drop)
+#   coverage   produce and record coverage for modules; --raise ratchets their
+#              own floors up to the measurement (lib/coverage.py raise)
+#   promote    the only way to make more of the repository block
+#   run        run a gate's steps now, outside the agent
+#   config     check and show .prism/prism.yml
+#   lock       run a command under a named exclusive lock (a device, say)
+#   doctor     check this install
+#   version    the PRISM version installed here
+#
+# It cannot weaken anything.
+#   * `promote` promotes, and promotion is always allowed. There is
+#     deliberately no `observe` verb: observing is chosen once, by the
+#     installer's on-ramp, for findings that already existed.
+#   * `baseline` refuses to record over an existing baseline (baseline.py), and
+#     has no --force: a re-record is exactly how a finding would be hidden.
+#   * `status`, `config` and `run` only read; `run` changes nothing it does not
+#     run the repository's own commands to change.
+set -u
+
+PRISM_HOME=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+LIB="$PRISM_HOME/.prism/verify/lib"
+VERIFY="$PRISM_HOME/.prism/verify"
+
+die() { printf 'prism: %s\n' "$1" >&2; shift; for l in "$@"; do printf '  %s\n' "$l" >&2; done; exit 2; }
+[ -d "$LIB" ] || die "no .prism/verify/lib beside this script" \
+    "prism must sit at the repository root, next to .prism/"
+
+# What the interpreter is called here (python3, python or py), resolved once.
+. "$LIB/platform.sh"
+
+# One spelling for the root. `pwd` under MSYS answers /c/Users/me/repo while git
+# answers C:/Users/me/repo; both are this directory, and neither is a prefix of
+# the other.
+PRISM_HOME=$(prism_native_path "$PRISM_HOME")
+LIB="$PRISM_HOME/.prism/verify/lib"
+VERIFY="$PRISM_HOME/.prism/verify"
+
+usage() {
+    cat <<'USAGE'
+prism — PRISM, a verification framework, in this repository.
+
+  ./prism status                 what blocks, what is suppressed, and what the
+                                 coverage check would say right now
+  ./prism baseline               record what each step's tool finds today, so it
+                                 stops blocking and a NEW finding still does
+  ./prism baseline count|group|list|drop ...
+                                 burn the recorded findings down
+  ./prism coverage [modules]     produce and record coverage
+  ./prism coverage --raise [modules]
+                                 and raise each module's own floor to what it
+                                 now measures (never above the default, never down)
+  ./prism promote <module>       make one module block on every step
+  ./prism promote --step <name>  make one step block in every module
+  ./prism promote --all          make everything block
+  ./prism run edit|turn|commit|push
+                                 run a gate's steps now (edit needs --file <path>;
+                                 commit checks what `git commit` would commit now,
+                                 or `git commit -a` with -a)
+  ./prism config check|show      check .prism/prism.yml, or show what it resolves to
+  ./prism lock <name> -- <cmd>   run a command while holding a named lock
+  ./prism doctor                 check this install
+  ./prism version                the PRISM version installed here
+
+There is no `observe` verb and no way to weaken a check from here — see the
+header of this file for why. What each check runs is .prism/prism.yml's, and
+.prism/CONFIG.md describes every key.
+USAGE
+}
+
+# --- status -------------------------------------------------------------------
+# One screen: posture, suppressions, coverage. Only reads.
+cmd_status() {
+    "$PRISM_PY" "$LIB/posture.py" show --root "$PRISM_HOME" || return 1
+    printf '\n'
+    count=$("$PRISM_PY" "$LIB/baseline.py" count --root "$PRISM_HOME" 2>&1)
+    count_status=$?
+    case "$count_status" in
+        0) printf 'suppressed by baselines: %s\n' "$count" ;;
+        3) printf 'suppressed by baselines: nothing.\n' ;;
+        *) printf 'baselines: cannot be read:\n%s\n' "$count" ;;
+    esac
+    printf '\n'
+    sh "$VERIFY/status.sh" "$@"
+}
+
+# --- baseline -----------------------------------------------------------------
+cmd_baseline() {
+    case "${1:-}" in
+        '') "$PRISM_PY" "$LIB/baseline.py" record --root "$PRISM_HOME" ;;
+        --force|-f)
+            die "there is no --force: recording over a baseline would hide every finding it" \
+                "would add. Burn it down with ./prism baseline drop --rule <rule>, or" \
+                "delete the files yourself, so the change is yours and visible." ;;
+        *) "$PRISM_PY" "$LIB/baseline.py" "$@" --root "$PRISM_HOME" ;;
+    esac
+}
+
+# --- coverage -----------------------------------------------------------------
+cmd_coverage() {
+    "$PRISM_PY" "$LIB/coverage.py" produce "$@" --root "$PRISM_HOME"
+}
+
+# --- promote ------------------------------------------------------------------
+# A module's promotion also retires its baseline files: a module that enforces
+# while its tool still reads a baseline would block on nothing it suppressed.
+cmd_promote() {
+    case "${1:-}" in
+        '')
+            die "promote what? Name a module, --step <name>, or --all." \
+                "./prism status shows what observes now." ;;
+        --all)
+            "$PRISM_PY" "$LIB/posture.py" promote --all --root "$PRISM_HOME" || return 1
+            if "$PRISM_PY" "$LIB/baseline.py" count --root "$PRISM_HOME" >/dev/null 2>&1; then
+                printf '\nRecorded findings are still suppressed by each tool'"'"'s baseline:\n'
+                "$PRISM_PY" "$LIB/baseline.py" count --root "$PRISM_HOME"
+                printf 'Burn them down with the prism-burndown workflow, or ./prism baseline drop.\n'
+            fi
+            printf '\n'
+            sh "$VERIFY/prism-doctor"
+            ;;
+        --step)
+            [ $# -ge 2 ] || die "--step needs a step name"
+            "$PRISM_PY" "$LIB/posture.py" promote --step "$2" --root "$PRISM_HOME"
+            ;;
+        -*)
+            die "unknown option $1" "./prism promote <module> | --step <name> | --all" ;;
+        *)
+            "$PRISM_PY" "$LIB/baseline.py" drop --module "$1" --root "$PRISM_HOME" || return 1
+            "$PRISM_PY" "$LIB/posture.py" promote --module "$1" --root "$PRISM_HOME"
+            ;;
+    esac
+}
+
+# --- run ----------------------------------------------------------------------
+# The same engine the hooks call, without the harness half (no budget, no
+# sign-off): what a person types to see what the agent would be told.
+cmd_run() {
+    gate=${1:-}
+    [ $# -gt 0 ] && shift
+    case "$gate" in
+        edit|turn)
+            "$PRISM_PY" "$LIB/gate.py" run "$gate" --root "$PRISM_HOME" --summary "$@"
+            status=$?
+            [ "$status" -eq 4 ] && { printf 'prism: nothing in this change is anything a %s step checks.\n' "$gate"; return 0; }
+            return "$status"
+            ;;
+        commit)
+            # What `git commit` (or `git commit -a`) would commit right now: the
+            # hook's own prediction, refusals and steps, with no harness and no
+            # deadline. The engine directly, not commit-verify.sh, so "cannot
+            # verify" keeps its own exit 3 here.
+            args='[]'
+            case "${1:-}" in
+                -a|--all) args='["-a"]'; shift ;;
+            esac
+            [ $# -eq 0 ] || die "run commit takes only -a" "  ./prism run commit [-a]"
+            printf 'verify {"git": [], "args": %s, "before": [], "unpredictable": null}' "$args" \
+                | "$PRISM_PY" "$LIB/gate.py" run commit --root "$PRISM_HOME" --classified - --summary
+            status=$?
+            [ "$status" -eq 4 ] && { printf 'prism: nothing staged is anything a commit step checks.\n'; return 0; }
+            return "$status"
+            ;;
+        push)
+            sh "$VERIFY/push-verify.sh" HEAD
+            ;;
+        *)
+            die "run which gate? edit, turn, commit or push" ;;
+    esac
+}
+
+# --- doctor -------------------------------------------------------------------
+# It repairs nothing: everything it can find needs a decision rather than a
+# command -- which module to promote, which finding to burn down, which
+# command in prism.yml to fix.
+cmd_doctor() {
+    sh "$VERIFY/prism-doctor" "$@"
+}
+
+command=${1:-status}
+[ $# -gt 0 ] && shift
+case "$command" in
+    status)   cmd_status "$@" ;;
+    baseline) cmd_baseline "$@" ;;
+    coverage) cmd_coverage "$@" ;;
+    promote)  cmd_promote "$@" ;;
+    run)      cmd_run "$@" ;;
+    config)
+        case "${1:-}" in
+            check|show) sub=$1; shift; "$PRISM_PY" "$LIB/config.py" "$sub" --root "$PRISM_HOME" "$@" ;;
+            *) die "config check | config show" ;;
+        esac
+        ;;
+    lock)     "$PRISM_PY" "$LIB/lock.py" "$@" ;;
+    doctor)   cmd_doctor "$@" ;;
+    version)  cat "$PRISM_HOME/.prism/VERSION" 2>/dev/null || die "no .prism/VERSION" ;;
+    -h|--help|help) usage ;;
+    *)        usage; exit 2 ;;
+esac

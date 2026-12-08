@@ -1,0 +1,25 @@
+# PRISM checks for this repository. See .prism/CONFIG.md for every key.
+# Written by the PRISM manual install: no tool was set up.
+
+modules:                       # only the modules a change touches are checked
+  find: build.gradle.kts       # every folder with this file is a module
+  naming: colon
+  ignore: [build-logic]
+  dependents: '"$PRISM_PY" .prism/recipes/gradle-deps.py dependents --root . {modules}'   # also checks what depends on a change
+
+# No steps yet: every gate is in place, and passes at once. Add a step under a
+# gate, then run ./prism doctor. For example:
+#
+# gates:
+#   turn:                      # before the agent hands its turn back
+#     - name: lint
+#       run: ./gradlew lint    # any command; when it fails, the turn is blocked
+#       files: "**/*.kt"       # optional: run only when these change
+#   push:                      # before code leaves the machine
+#     - name: tests
+#       run: ./gradlew test
+gates: {}
+
+baseBranch: master             # what turn and push compare against
+
+harness: claude-code

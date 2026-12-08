@@ -1,0 +1,77 @@
+#!/bin/sh
+# prism-doctor — PRISM is a verification framework. This decides whether a
+#                repository can host it, and whether an install actually
+#                works. It PERFORMS nothing that stays.
+#
+#   prism-doctor --preflight [--harness <name>]
+#                               before a single file is written, and again once
+#                               .prism/prism.yml exists: "Can this repo host it?"
+#   prism-doctor [--harness <name>]
+#                               after wiring. "Does the install work?"
+#   prism-doctor --detect       which agent CLIs this machine has.
+#
+# It is the whole safety argument for an agentic install. An agent that just
+# spent fifteen minutes wiring a repository is the least reliable judge of
+# whether it wired it correctly, so the verdict is not its to give. The agent
+# performs and then reads what this names; this decides.
+#
+# THE FAILURE IT EXISTS FOR is a false green: a step that runs, checks nothing,
+# and exits 0. PRISM 1.0 ships no rules and knows no tool, so a repository
+# states its own canary -- a step's `proof` in .prism/prism.yml, a bad snippet
+# and the text the step must print for it -- and the doctor plants it, runs the
+# step exactly as its gate would, requires the finding, and removes the file.
+#
+# Every check reports PASS, FAIL, UNDETERMINED (????) or WARN. UNDETERMINED
+# exits 2: an inability to ask the question is not an answer of "no". WARN
+# never changes the exit status. The checks themselves are lib/doctor.py; this
+# file finds the repository and the interpreter, and says so when there is none.
+
+set -u
+
+HOOK_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+
+# The interpreter's name here. The doctor has to run in a tree where the payload
+# is not placed yet -- that is what --preflight is for -- so a missing resolver
+# is not fatal; the P0 report below names the real problem.
+if [ -f "$HOOK_DIR/lib/platform.sh" ]; then
+    . "$HOOK_DIR/lib/platform.sh"
+else
+    PRISM_PY="${PRISM_PY:-python3}"
+    prism_have_python() { command -v "$PRISM_PY" >/dev/null 2>&1; }
+    prism_native_path() { printf '%s' "${1:-}"; }
+fi
+
+# --help and --detect answer questions about this script and the machine, not
+# about a repository, so they need no root.
+needs_root=yes
+for arg in "$@"; do
+    case "$arg" in
+        --help|-h|--detect) needs_root=no ;;
+    esac
+done
+
+PRISM_ROOT="${PRISM_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null)}"
+if [ "$needs_root" = yes ]; then
+    if [ -z "$PRISM_ROOT" ] || [ ! -d "$PRISM_ROOT" ]; then
+        printf 'prism-doctor: not a git repository, and PRISM_ROOT is unset.\n' >&2
+        exit 2
+    fi
+fi
+[ -n "$PRISM_ROOT" ] || PRISM_ROOT=$(pwd)
+PRISM_ROOT=$(prism_native_path "$PRISM_ROOT")
+
+# P0 -- the one check that cannot be written in Python. PRESENT IS NOT RUNNABLE:
+# platform.sh makes each candidate print a token, so a dangling symlink, a
+# Python 2 or Windows' Store alias is refused there, and reported here.
+if ! prism_have_python; then
+    printf 'prism-doctor  %s\n\n' "$PRISM_ROOT"
+    printf '  FAIL  no usable Python interpreter\n'
+    printf '        Tried, in order: $PRISM_PYTHON, python3, python, py -3 (3.8 or newer).\n'
+    printf '        Every gate reads its configuration with Python; nothing in PRISM runs\n'
+    printf '        without it. On Windows the python.org installer provides python and py\n'
+    printf '        but no python3; either is enough.\n'
+    printf '\nFAIL — 0 passed, 1 failed, 0 undetermined.\n'
+    exit 1
+fi
+
+exec "$PRISM_PY" "$HOOK_DIR/lib/doctor.py" "$@" --root "$PRISM_ROOT"

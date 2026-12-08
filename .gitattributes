@@ -1,3 +1,40 @@
 /gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
+# --- PRISM ------------------------------------------------------------------
+# Appended by setup. Every line is here because PRISM puts a file in your
+# repository that something EXECUTES, and an executed file cannot survive a
+# line-ending rewrite.
+# THE SHEBANG IS THE WHOLE REASON. `core.autocrlf=true` is what several Windows
+# git installers set, and it rewrites LF to CRLF on checkout. A `#!/bin/sh`
+# whose first line ends in \r is not a shebang: the kernel looks for an
+# interpreter named `/bin/sh\r` and reports `bad interpreter: /bin/sh^M`. The
+# files most exposed to this are ./prism and everything under .prism/verify/ --
+# the engine itself and every gate a harness invokes, so the failure lands on
+# the paths that decide whether work is verified, at the moment they are meant
+# to be deciding it.
+#
+# PRISM writes these files with LF itself (lib/place.py). That covers the
+# install. It does nothing about the NEXT person to clone the repository, which
+# is what these lines are for.
+prism                               text eol=lf
+# A Gradle build's wrapper: the recipe's steps run ./gradlew under sh, so a
+# CRLF wrapper is a gate that cannot start.
+gradlew                             text eol=lf
+*.sh                                text eol=lf
+*.py                                text eol=lf
+# Extensionless and executable, so no glob above reaches them.
+.prism/verify/prism-doctor          text eol=lf
+.prism/adapters/lib/prism-hook      text eol=lf
+# Rewritten by every promotion and floor raise. Not executed, so a CRLF here
+# breaks nothing -- but it would make the file churn in git between a Windows
+# and a macOS contributor, on the one file that says what runs and what blocks.
+.prism/prism.yml                    text eol=lf
+# The other direction, and it is not symmetry for its own sake: cmd.exe is
+# genuinely sensitive to line endings inside a multi-line construct, so a batch
+# file normalised to LF can fail in ways that are hard to read.
+*.bat                               text eol=crlf
+*.cmd                               text eol=crlf
+# NOT LISTED, DELIBERATELY: your tools' baseline files. Your tools write them
+# wholesale, they are never executed, and `text` on such a file buys nothing.
+# They must still be COMMITTED -- see the .gitignore fragment.
