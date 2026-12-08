@@ -63,7 +63,34 @@
   },
   "permissions": {
     "ask": [
-      "Edit(/.prism/prism.yml)"
+      "Edit(**/.editorconfig)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.githooks/**)",
+      "Edit(/.github/workflows/**)",
+      "Edit(/.jscpd.json)",
+      "Edit(/.prism/**)",
+      "Edit(/.prism/prism.yml)",
+      "Edit(/build-logic/convention/src/main/kotlin/Coverage*.kt)",
+      "Edit(/build-logic/convention/src/main/kotlin/DetektConventionPlugin.kt)",
+      "Edit(/build-logic/convention/src/main/kotlin/DuplicationCheckTask.kt)",
+      "Edit(/build-logic/convention/src/main/kotlin/DuplicationConventionPlugin.kt)",
+      "Edit(/build-logic/convention/src/main/kotlin/KoverConventionPlugin.kt)",
+      "Edit(/build-logic/convention/src/main/kotlin/KoverReportConventionPlugin.kt)",
+      "Edit(/build-logic/convention/src/main/kotlin/KtlintConventionPlugin.kt)",
+      "Edit(/build-logic/convention/src/main/kotlin/Mutation*.kt)",
+      "Edit(/build-logic/convention/src/main/kotlin/NonLogicClassScanTask.kt)",
+      "Edit(/build-logic/convention/src/main/kotlin/PitestConventionPlugin.kt)",
+      "Edit(/build-logic/convention/src/main/kotlin/PitestReportConventionPlugin.kt)",
+      "Edit(/build-logic/convention/src/main/kotlin/StaticAnalysis.kt)",
+      "Edit(/build-logic/convention/src/main/kotlin/StaticAnalysisTask.kt)",
+      "Edit(/config/detekt/**)",
+      "Edit(/prism)",
+      "Edit(/prism.cmd)",
+      "Edit(/tooling/build.gradle.kts)",
+      "Edit(/tooling/src/main/kotlin/com/plcoding/cardigan/tooling/detekt/**)",
+      "Edit(/tooling/src/main/resources/META-INF/services/**)",
+      "Edit(/tooling/src/test/kotlin/com/plcoding/cardigan/tooling/konsist/**)"
     ]
   }
 }

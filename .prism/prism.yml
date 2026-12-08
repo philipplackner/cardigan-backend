@@ -52,3 +52,24 @@ gates:
 baseBranch: master             # what turn and push compare against
 
 harness: claude-code
+
+protect:                       # the agent asks before changing these (prism.yml is always protected)
+  # lint and analysis rules
+  - .jscpd.json
+  - "**/.editorconfig"
+  - config/detekt/**
+  - tooling/build.gradle.kts
+  - tooling/src/main/kotlin/com/plcoding/cardigan/tooling/detekt/**
+  - tooling/src/main/resources/META-INF/services/**
+  - tooling/src/test/kotlin/com/plcoding/cardigan/tooling/konsist/**
+  - build-logic/convention/src/main/kotlin/{Detekt,Ktlint,Duplication,Kover,KoverReport,Pitest,PitestReport}ConventionPlugin.kt
+  - build-logic/convention/src/main/kotlin/{DuplicationCheckTask,StaticAnalysis,StaticAnalysisTask,NonLogicClassScanTask}.kt
+  - build-logic/convention/src/main/kotlin/{Coverage,Mutation}*.kt
+  # the gates themselves
+  - .prism/**
+  - prism
+  - prism.cmd
+  - .githooks/**
+  - .claude/settings.json
+  - .claude/hooks/**
+  - .github/workflows/**
