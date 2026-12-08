@@ -19,9 +19,9 @@ This file is the project's system prompt. The `spring-*` skills in `.claude/skil
 | Rate limiting | bucket4j, in-memory buckets in a Caffeine cache, keyed by email, for login and register only |
 | API contract | OpenAPI 3.0.1, generated code-first with springdoc-openapi, committed as a JSON snapshot |
 | Tests | JUnit 5, AssertK, hand-written fakes, Testcontainers (Postgres), WireMock, Awaitility |
-| Coverage | Kover (on demand only), diff-cover through `uvx` for changed lines |
-| Mutation testing | PIT through the `info.solidsoft.pitest` Gradle plugin (on demand only, unit tests only) |
-| Formatting | ktlint through the `org.jlleitschuh.gradle.ktlint` Gradle plugin, `ktlint_official` style, 120 columns, rules in the root `.editorconfig` (on demand only) |
+| Coverage | Kover, diff-cover through `uvx` for changed lines |
+| Mutation testing | PIT through the `info.solidsoft.pitest` Gradle plugin |
+| Formatting | ktlint through the `org.jlleitschuh.gradle.ktlint` Gradle plugin, `ktlint_official` style, 120 columns, rules in the root `.editorconfig` |
 
 **Current state:** the modules `:app`, `:common`, `:user` and `:board` exist. Security (JWT access-token verification and issuing), the shared error model, request validation, the wire conventions and springdoc are wired in. `:user` has the `users`, `sessions` and `refresh_tokens` tables, `GET /api/v1/users/me`, register, login, refresh and logout under `/api/v1/auth`, the per-email rate limit on login and register, and the daily cleanup of ended sessions. `:board` has the `boards`, `columns` and `labels` tables, the board and column endpoints under `/api/v1/boards` and the label endpoints under `/api/v1/labels`. Label colors are upper-case constants such as `RED`. There are no migration files yet. The Modulith event registry is described below but not wired in. It arrives with the first event.
 
@@ -169,14 +169,10 @@ app/src/
 | Auth rate limiting | `:user`: `AuthRateLimiter` in `domain`, `Bucket4jAuthRateLimiter` in `infra/ratelimit` |
 | A fake for tests | Module `src/test/.../fake`, or `:common` `testFixtures` if several modules need it |
 | An E2E test | `:app` `src/test`, extending the `E2eTest` base class |
-| A new module in coverage reports | Apply `alias(libs.plugins.convention.kover)` (`cardigan.kover`) in its `build.gradle.kts`. Nothing else |
-| A new module in mutation reports | Apply `alias(libs.plugins.convention.pitest)` (`cardigan.pitest`) in its `build.gradle.kts`. Nothing else |
-| A new module in ktlint | Apply `alias(libs.plugins.convention.ktlint)` (`cardigan.ktlint`) in its `build.gradle.kts`. Nothing else |
-| A test class that starts a Spring context or a container | Annotate it (or its base class) with `@Tag("integration")`, so mutation testing leaves it out |
-| A new module in detekt | Apply `alias(libs.plugins.convention.detekt)` (`cardigan.detekt`) in its `build.gradle.kts`. Nothing else |
+| A test class that starts a Spring context or a container | Annotate it (or its base class) with `@Tag("integration")` |
 | A custom detekt rule | `:tooling` `src/main/kotlin/com/plcoding/cardigan/tooling/detekt`, added to `CardiganRuleSetProvider` and activated under `cardigan` in `config/detekt/detekt.yml`. Its tests go in `:tooling` `src/test` |
 | An architecture check | A Konsist test in `:tooling` `src/test/kotlin/com/plcoding/cardigan/tooling/konsist`, reading its scope from `CheckedSources` |
-| A new module's source folders | `src/main/kotlin` and `src/test/kotlin`, each with a `.gitkeep` while it has no Kotlin file. The Konsist folder guard fails without them |
+| A new module's source folders | `src/main/kotlin` and `src/test/kotlin`, each with a `.gitkeep` while it has no Kotlin file |
 
 ---
 
@@ -296,103 +292,12 @@ All test types are expected. See `spring-unit-testing` and `spring-integration-t
 - Fakes, not mocks. No Mockito, no MockK.
 - The test profile config lives in `:common` test fixtures (`application-test.yaml`), including a fixed test `JWT_SECRET`.
 - Write unit tests the adversarial way: list the break vectors first, then one test per distinct angle.
-- Docker must be running for Testcontainers.
-
-Commands:
-
-| Scope | Command |
-|---|---|
-| One module | `./gradlew :<feature>:test` |
-| E2E | `./gradlew :app:test` |
-| Everything (compile + all tests) | `./gradlew build` |
-| Coverage report | `./gradlew coverageReport [-Pcoverage.modules=user,board] [-Pcoverage.minLine=80] [-Pcoverage.minBranch=70]` |
-| Coverage of changed lines | `./gradlew coverageDiff [-Pcoverage.modules=user] [-Pcoverage.compareBranch=origin/master]` |
-| Mutation report | `./gradlew mutationReport [-Pmutation.modules=user,board] [-Pmutation.threads=4] [-Pmutation.minScore=60]` |
-| Check formatting | `./gradlew ktlintCheck [--continue]` |
-| Fix formatting | `./gradlew ktlintFormat` |
-
-Coverage:
-
-- Coverage runs only on demand. `build`, `check` and CI never run it, and normal test runs are not instrumented.
-- Use the full task names. An abbreviation such as `./gradlew cR` fails with a message saying so, because instrumentation is only switched on for the literal names `coverageReport`, `coverageDiff` and `kover*`.
-- Every test of every module runs whatever the selection, `:app` E2E tests included, so Docker must be running. Lines hit by any test count for every module.
-- `coverage.modules` is a comma-separated list of `app`, `board`, `common`, `user`, with or without a leading `:`. Without it, all modules are reported. `:app` has no reportable classes, because the application class and `@Configuration` and `@ConfigurationProperties` classes are excluded everywhere.
-- `coverageReport` writes `build/reports/kover/report.xml` and `build/reports/kover/html/index.html` and prints line and branch coverage. `coverage.minLine` and `coverage.minBranch` (0 to 100, decimals allowed) make it fail when the selection misses them. Nothing sets them by default.
-- `coverageDiff` needs `uv` (https://docs.astral.sh/uv/). It runs diff-cover at the version pinned in `libs.versions.toml` and writes `build/reports/diff-coverage/index.html`. It compares against the merge base with `coverage.compareBranch` (default `origin/master`), counts staged, unstaged and untracked files, and never fails on low coverage.
-- `coverageDiff` never fetches. Run `git fetch` first for a fresh `origin/master`. If you install `uv` while a Gradle daemon is running, run `./gradlew --stop` so the daemon sees it.
-
-Formatting:
-
-- Nothing runs ktlint automatically. `build`, `check`, CI and git hooks never run it, and no task formats files as a side effect.
-- `ktlintCheck` checks main, test and testFixtures sources, every `*.gradle.kts` file and build-logic, prints each violation with file, line, column and rule, and changes no file. Without `--continue` it stops at the first project with violations.
-- `ktlintFormat` fixes what ktlint can fix in the same files and prints the rest.
-- A chain with 3 or more `.` or `?.` operators, property access included, must put each call on its own line (`ktlint_chain_method_rule_force_multiline_when_chain_operator_count_greater_or_equal_than = 3` in `.editorconfig`). `ktlintFormat` wraps it.
-- Reports: SARIF and Checkstyle files in `build/reports/ktlint/` of each project and of `build-logic/convention`.
-- A violation that can't be fixed without changing a client-visible name (API path, JSON name, enum constant, database name) gets `@Suppress("ktlint:standard:<rule>")` on the narrowest declaration.
-
-Mutation testing:
-
-- `mutationReport` runs PIT only on demand. `build`, `check` and CI never run it, and modules get no PIT task unless `mutationReport` or a `pitest*` task is requested. Use the full task name: an abbreviation such as `./gradlew mR` fails with a message saying so.
-- Only unit tests run against mutants, so Docker isn't needed. Test classes tagged `@Tag("integration")` are left out. Every test class that starts a Spring context or a container must carry the tag, directly or through its base class (`E2eTest` has it). Normal test runs still run every test.
-- `:common`, `:user` and `:board` take part. `mutation.modules` is a comma-separated list of them, with or without a leading `:`. Without it, all are run. An empty value, an empty entry or an unknown name fails before any test runs.
-- Reports: HTML and XML per module in `<module>/build/reports/pitest/`, and the combined HTML report in `build/reports/pitest/index.html`.
-- Modules run one after another and PIT runs again on every request, never from Gradle's cache. `mutation.threads` (a positive whole number) overrides the thread count, which defaults to the number of processors.
-- The score counting in build-logic has unit tests: `./gradlew -p build-logic test`. `./gradlew build` doesn't run them.
-- `mutationReport` prints the same summary as mobile: one line per module with mutants (mutation score, test strength, killed, survived, no coverage, total), a total line with the summed counts, and the combined report path. Score = killed / all mutants, test strength = killed / mutants with coverage (`n/a` when none is covered); mutants with status `KILLED`, `TIMED_OUT`, `MEMORY_ERROR`, `RUN_ERROR` or `NON_VIABLE` count as killed, as in PIT's own report. Modules are listed by path, or in the order given in `mutation.modules`. When no selected module has mutants, it prints only a message and writes no combined report.
-- `mutation.minScore` (0 to 100, decimals allowed) makes the run fail after the summary when the selection's unrounded mutation score is below it. Nothing sets it by default.
-- The application class, `@Configuration`, `@ConfigurationProperties`, `@SpringBootApplication`, `@Repository` and `@Entity` classes, Kotlin null-check intrinsics and the generated data-class methods (`componentN`, `copy`, `equals`, `hashCode`, `toString`) are not mutated.
-
-Static analysis:
-
-| Scope | Command |
-|---|---|
-| detekt, every module and build-logic | `./gradlew detekt` |
-| detekt, one module | `./gradlew :<module>:detekt` |
-| Konsist architecture checks | `./gradlew konsist` |
-| detekt and Konsist together | `./gradlew staticAnalysis` |
-| Tests of the custom detekt rules | `./gradlew :tooling:test` |
-
-- Static analysis runs only on demand. `build`, `check`, `test` and CI never run detekt, the Konsist checks or the `:tooling` tests.
-- Use the full task names. The `:tooling` tests and the Konsist checks run only when `:tooling:test` (or `tooling:test`), `konsist`, `:tooling:konsist` or `staticAnalysis` is requested literally. An abbreviation such as `./gradlew tooling:tes` skips them.
-- detekt uses its default rules plus the `cardigan` rule set from `:tooling`, with one shared config, `config/detekt/detekt.yml`, which holds only overrides. Rules that duplicate ktlint are off there. There is no baseline, so existing findings are reported, and any finding with severity error fails the run. Every rule is an error except `cardigan:LongComment`, which is a warning. `detekt` runs the type-resolution task of every source set (`detektMain`, `detektTest`, `detektTestFixtures`).
-- Function complexity limits, in every source set: `NestedBlockDepth` reports a function nested deeper than 3 levels (`allowedDepth: 3`), and `CognitiveComplexMethod` reports a function with a cognitive complexity above 12 (`allowedComplexity: 12`). Fix a finding by splitting the function, not with `@Suppress`.
-- `cardigan:NoMockingLibraries` reports every import from `org.mockito` or `io.mockk` in test and test-fixture sources. Suppress it with `@Suppress("cardigan:NoMockingLibraries")`.
-- `cardigan:NoKotlinResult` reports every type that resolves to `kotlin.Result` and every `Result.success`/`Result.failure` call, in all sources. Throw the `:common` base exceptions instead. A project class named `Result` isn't reported.
-- Utility rules: the built-in `ForbiddenMethodCall`, `ForbiddenImport` and `ForbiddenAnnotation` are configured in the shared config so code uses the project's utilities. Each finding names the replacement. Our lists replace detekt's default lists for these rules.
-
-  | Scope (rule id) | Reported | Use instead |
-  |---|---|---|
-  | All sources (`ForbiddenMethodCall`) | `print`, `println`, and `print`/`println`/`printf`/`format` on a `PrintStream` (`System.out`, `System.err`) | An SLF4J logger |
-  | All sources (`ForbiddenMethodCall`) | `runCatching`, with or without a receiver | Let the exception reach `CommonExceptionHandler`; in tests AssertK `assertFailure` or a `catch` of the specific exception |
-  | All sources (`ForbiddenMethodCall`) | `now()` without a `Clock` on `Instant`, `LocalDate`, `LocalDateTime`, `LocalTime`, `OffsetDateTime`, `ZonedDateTime`, `OffsetTime`, `Year`, `YearMonth` and `MonthDay`, `System.currentTimeMillis()`, `Clock.systemUTC()`, `Clock.systemDefaultZone()`, `Clock.system(...)`, `Clock.tick*()`. `now(clock)` and `System.nanoTime()` are allowed | The injected `Clock` bean; in tests a hard-coded `Instant` or `MutableClock` |
-  | All sources (`ForbiddenMethodCall`) | Creating `java.util.Date`, `Calendar` or `GregorianCalendar` (`Date.from`, `Calendar.getInstance`, constructors) | `java.time` |
-  | All sources (`ForbiddenAnnotation`) | Every `jakarta.validation.constraints` annotation | `@Required`, `@ValidText`, `@ValidUuid`, `@ValidEnum`, `@ValidRange` |
-  | All sources (`ForbiddenImport`) | Imports from `com.fasterxml.jackson`, except `com.fasterxml.jackson.annotation` | Jackson 3 (`tools.jackson`) |
-  | Tests only (`ForbiddenMethodCall/tests`) | `Thread.sleep` in test and testFixtures sources | Awaitility |
-  | Main outside `:common` (`ForbiddenMethodCall/outsideCommon`) | Creating `ResponseStatusException` or `ErrorResponseException`, `ProblemDetail.forStatus`, `ProblemDetail.forStatusAndDetail` | The `:common` base exceptions and `problemDetail()` |
-  | Main outside `:common` (`ForbiddenImport/outsideCommon`) | Imports of `SecurityContextHolder` | `requestUserId` |
-  | Main outside `:common` (`ForbiddenImport/outsideCommon`) | Imports of `java.text.Normalizer` | `normalizeText`, `normalizePassword` |
-
-- The import-based rules miss a fully qualified use without an import.
-- An agreed exception to a utility rule or `cardigan:NoKotlinResult` gets `@Suppress("<rule id>")` on the smallest declaration that contains it, with a one-line comment that says why. A scoped instance takes its full id, such as `@Suppress("ForbiddenMethodCall/tests")`; `@Suppress("ForbiddenMethodCall")` silences only the all-sources instance. Never exempt files or paths in the shared config.
-- The Konsist checks read the main, test and testFixtures sources of `:app`, `:common`, `:user` and `:board`. They fail on any of these:
-  - Domain allowlist: a file in a `domain` package (main and testFixtures) imports anything except `kotlin`, `java`, its own module's domain packages and `com.plcoding.cardigan.common.domain`. `:board` may also import `com.ibm.icu`.
-  - Layer imports: an `api` package in main sources imports an `infra` package, `jakarta.persistence`, Spring Data, Spring JDBC, `java.sql`, `org.springframework.web.client` or `org.springframework.web.service`. A `service` package in main sources imports an `infra` or `api` package.
-  - DTO shape and naming: a top-level declaration in an `api.dto` package isn't a data class, an enum class or a direct `PatchRequest` subclass, or its name doesn't end in `Dto` or `Request`. A non-private class named `*Dto` or `*Request` lives outside an `api.dto` package (the abstract `PatchRequest` is exempt).
-  - Test packages: a test or testFixtures file's package holds no main file of the same module. Exempt are the module's root package, `<module root>.fake` and `com.plcoding.cardigan.testapi` in `:app`.
-  - Source-set guards: a subproject lacks `src/main/kotlin` or `src/test/kotlin`, or the checked sources have no Kotlin file for main and test of a checked module or for testFixtures of `:common` and `:user`.
-- These rules are enforced only by `./gradlew konsist` and `./gradlew staticAnalysis`. `build` and CI don't check domain imports.
-- Konsist sees only import directives. A fully qualified reference without an import isn't caught.
-- `staticAnalysis` runs detekt and the Konsist checks even when one of them fails, and fails at the end with one message when detekt found an error or a Konsist check failed. It lists every detekt warning as `path:line: message [rule]` and never fails on warnings. It doesn't run ktlint.
-- Reports: HTML and SARIF per source set in `<module>/build/reports/detekt/` (build-logic: `build-logic/convention/build/reports/detekt/`), the merged SARIF in `build/reports/detekt/merge.sarif`, and the Konsist results in `tooling/build/reports/tests/konsist/`. They are also written when detekt fails.
-- New modules opt in to detekt with `alias(libs.plugins.convention.detekt)`. `:tooling` doesn't take part in coverage or mutation testing.
 
 ---
 
 ## Git Workflow
 
-- **Commit automatically** as soon as a logical chunk of work is done **and** `./gradlew build` passes. Don't batch several chunks into one commit, and don't wait until the end of the session.
-- **Never commit** when the code doesn't compile, a test fails, or the build hasn't been run. Fix it first or tell the user what is broken.
+- **Commit automatically** as soon as a logical chunk of work is done. Don't batch several chunks into one commit, and don't wait until the end of the session.
 - Use Conventional Commits with a scope where it fits, as in the existing history: `feat(<feature>): ...`, `fix(<feature>): ...`, `refactor: ...`, `test(<feature>): ...`, `build: ...`, `docs: ...`, `chore(config): ...`. Imperative mood, lowercase, no trailing period.
 - One logical change per commit. Unrelated changes go into separate commits.
 - Commit locally only. **Never push.** The user pushes.
