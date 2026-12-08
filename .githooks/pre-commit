@@ -1,5 +1,7 @@
 #!/bin/sh
 # Runs the PRISM commit gate (.prism/prism.yml `gates.commit`) for a commit typed in a terminal.
 set -eu
+# The agent's commits and pushes already ran this gate through PRISM's Claude Code hook.
+[ "${CLAUDECODE:-}" = "1" ] && exit 0
 cd "$(git rev-parse --show-toplevel)"
 exec ./prism run commit
