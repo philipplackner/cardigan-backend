@@ -173,9 +173,7 @@ abstract class E2eTest {
             status = result.status.value(),
             headers = result.responseHeaders,
             body =
-                result.responseBodyContent
-                    ?.toString(Charsets.UTF_8)
-                    .orEmpty(),
+                result.responseBodyContent.toString(Charsets.UTF_8),
         )
     }
 

@@ -29,7 +29,8 @@ fun List<Label>.toLabelListDto(): LabelListDto = LabelListDto(labels = map { it.
 fun CreateLabelRequest.toLabelName(): String = normalizeText(name.orEmpty())
 
 /** The color of a validated request. */
-fun CreateLabelRequest.toLabelColor(): LabelColor = LabelColorDto.valueOf(color!!).toLabelColor()
+fun CreateLabelRequest.toLabelColor(): LabelColor =
+    (color?.let { LabelColorDto.valueOf(it) } ?: LabelColorDto.SLATE).toLabelColor()
 
 /** The sent fields of a validated request, with the name normalized. */
 fun UpdateLabelRequest.toLabelChanges(): LabelChanges =
