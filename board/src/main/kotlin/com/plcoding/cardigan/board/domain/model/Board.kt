@@ -18,6 +18,7 @@ data class Board(
 ) {
     init {
         require(checkBoardKey(key) == null) { "Board key must be 2 to 5 letters A to Z" }
+        require(lastCardNumber >= 0) { "Last card number must not be negative" }
     }
 }
 

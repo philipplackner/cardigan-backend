@@ -18,7 +18,13 @@ data class Card(
     val position: Int,
     val createdAt: Instant,
     val updatedAt: Instant,
-)
+) {
+    init {
+        require(number >= 1) { "Card number must be at least 1" }
+        require(position >= 0) { "Position must not be negative" }
+        require(labels.distinctBy { it.id }.size == labels.size) { "A card carries each label at most once" }
+    }
+}
 
 /** The fields an update sent. Null means the field was not sent and keeps its value. */
 data class CardChanges(

@@ -5,10 +5,10 @@ import com.plcoding.cardigan.board.domain.exception.LabelNotFoundException
 import com.plcoding.cardigan.board.domain.model.Label
 import com.plcoding.cardigan.board.domain.model.LabelChanges
 import com.plcoding.cardigan.board.domain.model.LabelColor
+import com.plcoding.cardigan.board.domain.model.sortedByName
 import com.plcoding.cardigan.board.domain.repository.BoardRepository
 import com.plcoding.cardigan.board.domain.repository.CardRepository
 import com.plcoding.cardigan.board.domain.repository.LabelRepository
-import com.plcoding.cardigan.board.domain.text.codePointOrder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -46,8 +46,7 @@ class LabelService(
 
     /** All labels of the owner, ordered by the code points of the case-folded name. */
     @Transactional(readOnly = true)
-    fun list(ownerId: UUID): List<Label> =
-        labelRepository.findAllByOwnerId(ownerId).sortedWith(compareBy(codePointOrder) { it.nameKey })
+    fun list(ownerId: UUID): List<Label> = labelRepository.findAllByOwnerId(ownerId).sortedByName()
 
     @Transactional(readOnly = true)
     fun get(

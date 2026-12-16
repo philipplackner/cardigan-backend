@@ -1,5 +1,6 @@
 package com.plcoding.cardigan.board.domain.model
 
+import com.plcoding.cardigan.board.domain.text.codePointOrder
 import com.plcoding.cardigan.board.domain.text.foldCase
 import java.time.Instant
 import java.util.UUID
@@ -26,4 +27,4 @@ data class LabelChanges(
 )
 
 /** The labels ordered by the code points of the case-folded name. */
-fun List<Label>.sortedByName(): List<Label> = TODO()
+fun List<Label>.sortedByName(): List<Label> = sortedWith(compareBy(codePointOrder) { it.nameKey })

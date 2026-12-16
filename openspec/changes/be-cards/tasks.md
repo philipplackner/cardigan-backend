@@ -16,7 +16,7 @@ All packages are below `com.plcoding.cardigan`. "The design" is `design.md`, abo
 
 - [x] 3.1 [scaffold] Add `Card`, `CardChanges`, `BoardSummary`, `List<Label>.sortedByName()`, `Board.lastCardNumber` (default 0, stays) and `BoardWithColumns.cards` (last, with the temporary default `emptyList()`). Add `CardDto`, `CardListDto`, `BoardColumnDto`, the three card requests and the card mappers, with stub bodies for the mappers and no `init` checks yet. Don't change `BoardDto` or `BoardSummaryDto`. Verify with `./gradlew build` passing and `openapi.json` unchanged.
 - [x] 3.2 [red] Write C01-C14 from tests.md in `:board` `domain/model`, `api/mapper` and `api/validation` as new test files.
-- [ ] 3.3 [green] Implement the `init` checks of `Card` and `Board`, `sortedByName()` and the card mappers. Use `sortedByName()` in `LabelService.list`. Verify with the tests of 3.2 and the existing `LabelServiceTest` passing.
+- [x] 3.3 [green] Implement the `init` checks of `Card` and `Board`, `sortedByName()` and the card mappers. Use `sortedByName()` in `LabelService.list`. Verify with the tests of 3.2 and the existing `LabelServiceTest` passing.
 
 ## 4. Persistence
 
