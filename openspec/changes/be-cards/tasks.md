@@ -29,8 +29,8 @@ All packages are below `com.plcoding.cardigan`. "The design" is `design.md`, abo
 
 - [x] 5.1 [scaffold] Add `CardNotFoundException`, `CardService` with stub bodies, and `CardController` with the five operations, their operationIds, the tag `Cards`, `@ApiErrors` and stub bodies. Regenerate the snapshot with `./gradlew :app:updateOpenApiSnapshot`. Verify with `./gradlew build` passing and a snapshot diff that only adds card operations and schemas.
 - [x] 5.2 [red] Write C17, C18, C20-C27, C45, C48, C49 and C51-C55 from tests.md in `:board` `service` as `CardServiceTest` and `Card...IntegrationTest` classes. This bundle also holds the shared test infrastructure: `FakeCardRepository`, the optional card cascade in `FakeBoardRepository` and `FakeColumnRepository`, the hook in `FakeBoardRepository` that C58 needs, and in `BoardIntegrationTest` the `CardService`, the `LabelService` and the repository wrappers of C48-C50.
-- [ ] 5.3 [green] Implement `CardService` as the design's sections "Numbering", "Locks" and "Card operations" describe. Verify with the tests of 5.2 passing.
-- [ ] 5.4 [green] Implement `CardController` with the order of the design's "Request flow": references, validation, service. Verify with `./gradlew build` passing. The acceptance tests in 7.4 check its behavior.
+- [x] 5.3 [green] Implement `CardService` as the design's sections "Numbering", "Locks" and "Card operations" describe. Verify with the tests of 5.2 passing.
+- [x] 5.4 [green] Implement `CardController` with the order of the design's "Request flow": references, validation, service. Verify with `./gradlew build` passing. The acceptance tests in 7.4 check its behavior.
 
 ## 6. Deleting a label
 

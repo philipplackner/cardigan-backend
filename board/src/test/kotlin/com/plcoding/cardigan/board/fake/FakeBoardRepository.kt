@@ -5,14 +5,21 @@ import com.plcoding.cardigan.board.domain.model.Board
 import com.plcoding.cardigan.board.domain.repository.BoardRepository
 import java.util.UUID
 
-/** Deleting a board removes its columns from [columns], like the cascade in the database. */
+/** Deleting a board removes its columns and its cards, like the cascade in the database. */
 class FakeBoardRepository(
     private val columns: FakeColumnRepository,
+    private val cards: FakeCardRepository? = null,
 ) : BoardRepository {
     private val boards = linkedMapOf<UUID, Board>()
 
     var saveCount = 0
         private set
+
+    /**
+     * Runs when a board is locked, before it is read. It stands for the change the caller had to wait
+     * for.
+     */
+    var onLock: (UUID) -> Unit = {}
 
     val all: List<Board> get() = boards.values.toList()
 
@@ -24,7 +31,10 @@ class FakeBoardRepository(
     override fun lockByIdAndOwner(
         id: UUID,
         ownerId: UUID,
-    ): Board? = findByIdAndOwnerId(id, ownerId)
+    ): Board? {
+        onLock(id)
+        return findByIdAndOwnerId(id, ownerId)
+    }
 
     // Postgres orders uuid values like their lowercase strings; UUID.compareTo compares signed longs.
     override fun findAllByOwnerId(ownerId: UUID): List<Board> =
@@ -53,5 +63,6 @@ class FakeBoardRepository(
     override fun delete(id: UUID) {
         boards.remove(id)
         columns.deleteAllOfBoard(id)
+        cards?.deleteAllOfBoard(id)
     }
 }

@@ -5,9 +5,18 @@ import com.plcoding.cardigan.board.api.dto.CardListDto
 import com.plcoding.cardigan.board.api.dto.CreateCardRequest
 import com.plcoding.cardigan.board.api.dto.MoveCardRequest
 import com.plcoding.cardigan.board.api.dto.UpdateCardRequest
+import com.plcoding.cardigan.board.api.mapper.toCardChanges
+import com.plcoding.cardigan.board.api.mapper.toCardDto
+import com.plcoding.cardigan.board.api.mapper.toCardListDto
+import com.plcoding.cardigan.board.api.mapper.toCardTitle
+import com.plcoding.cardigan.board.api.mapper.toColumnId
+import com.plcoding.cardigan.board.api.mapper.toPosition
+import com.plcoding.cardigan.board.api.mapper.wellFormedColumnId
+import com.plcoding.cardigan.board.api.mapper.wellFormedLabelIds
 import com.plcoding.cardigan.board.service.CardService
 import com.plcoding.cardigan.board.service.ColumnService
 import com.plcoding.cardigan.common.api.openapi.ApiErrors
+import com.plcoding.cardigan.common.api.requestUserId
 import com.plcoding.cardigan.common.api.validation.RequestValidator
 import com.plcoding.cardigan.common.domain.exception.ErrorCode
 import com.plcoding.cardigan.common.domain.exception.StatusCodes
@@ -43,7 +52,11 @@ class CardController(
         @RequestBody request: CreateCardRequest,
         @PathVariable boardId: UUID,
         @PathVariable columnId: UUID,
-    ): CardDto = TODO()
+    ): CardDto {
+        columnService.get(requestUserId, boardId, columnId)
+        requestValidator.validate(request)
+        return cardService.create(requestUserId, boardId, columnId, request.toCardTitle()).toCardDto()
+    }
 
     @GetMapping("/cards/{cardId}")
     @Operation(operationId = "getCard", summary = "Get a card")
@@ -51,7 +64,7 @@ class CardController(
     fun getCard(
         @PathVariable boardId: UUID,
         @PathVariable cardId: UUID,
-    ): CardDto = TODO()
+    ): CardDto = cardService.get(requestUserId, boardId, cardId).toCardDto()
 
     @PatchMapping("/cards/{cardId}")
     @Operation(operationId = "updateCard", summary = "Change a card's title, description or labels")
@@ -61,7 +74,13 @@ class CardController(
         @RequestBody request: UpdateCardRequest,
         @PathVariable boardId: UUID,
         @PathVariable cardId: UUID,
-    ): CardDto = TODO()
+    ): CardDto {
+        val ownerId = requestUserId
+        cardService.get(ownerId, boardId, cardId)
+        cardService.requireLabels(ownerId, request.wellFormedLabelIds())
+        requestValidator.validate(request)
+        return cardService.update(ownerId, boardId, cardId, request.toCardChanges()).toCardDto()
+    }
 
     @PostMapping("/cards/{cardId}/move")
     @Operation(
@@ -74,7 +93,15 @@ class CardController(
         @RequestBody request: MoveCardRequest,
         @PathVariable boardId: UUID,
         @PathVariable cardId: UUID,
-    ): CardListDto = TODO()
+    ): CardListDto {
+        val ownerId = requestUserId
+        cardService.get(ownerId, boardId, cardId)
+        request.wellFormedColumnId()?.let { columnService.get(ownerId, boardId, it) }
+        requestValidator.validate(request)
+        return cardService
+            .move(ownerId, boardId, cardId, request.toColumnId(), request.toPosition())
+            .toCardListDto()
+    }
 
     @DeleteMapping("/cards/{cardId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -83,5 +110,7 @@ class CardController(
     fun deleteCard(
         @PathVariable boardId: UUID,
         @PathVariable cardId: UUID,
-    ): Unit = TODO()
+    ) {
+        cardService.delete(requestUserId, boardId, cardId)
+    }
 }

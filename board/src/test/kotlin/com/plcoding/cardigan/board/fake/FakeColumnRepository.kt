@@ -4,7 +4,10 @@ import com.plcoding.cardigan.board.domain.model.Column
 import com.plcoding.cardigan.board.domain.repository.ColumnRepository
 import java.util.UUID
 
-class FakeColumnRepository : ColumnRepository {
+/** Deleting a column removes its cards from [cards], like the cascade in the database. */
+class FakeColumnRepository(
+    private val cards: FakeCardRepository? = null,
+) : ColumnRepository {
     private val columns = linkedMapOf<UUID, Column>()
 
     var saveCount = 0
@@ -32,6 +35,7 @@ class FakeColumnRepository : ColumnRepository {
 
     override fun delete(id: UUID) {
         columns.remove(id)
+        cards?.deleteAllOfColumn(id)
     }
 
     override fun shiftPositions(
