@@ -48,12 +48,12 @@ All packages are below `com.plcoding.cardigan`. "The design" is `design.md`, abo
 
 ## 8. Adversarial pass
 
-- [ ] 8.1 [adversary] Attack the finished change, above all numbering, dense positions across columns, the lock order between labels and boards, and ownership checks. Run mutation testing for `board` and `common`.
+- [x] 8.1 [adversary] Attack the finished change, above all numbering, dense positions across columns, the lock order between labels and boards, and ownership checks. Run mutation testing for `board` and `common`.
 
 ## 9. Integration
 
-- [ ] 9.1 [plain] Run `openspec validate be-cards --strict`, `./gradlew build` and `./gradlew konsist`. Verify that all three pass.
-- [ ] 9.2 [plain] Compare the entities with the design's data model: cascades, check constraints, the unique constraint, both indexes and the default of `last_card_number`. Verify with the table definitions of the Testcontainers database.
+- [x] 9.1 [plain] Run `openspec validate be-cards --strict`, `./gradlew build` and `./gradlew konsist`. Verify that all three pass.
+- [x] 9.2 [plain] Compare the entities with the design's data model: cascades, check constraints, the unique constraint, both indexes and the default of `last_card_number`. Verify with the table definitions of the Testcontainers database.
 
 ## Workflow follow-up
 
