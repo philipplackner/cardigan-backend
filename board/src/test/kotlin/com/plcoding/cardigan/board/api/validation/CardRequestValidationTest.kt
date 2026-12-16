@@ -31,6 +31,9 @@ class CardRequestValidationTest {
     fun `updated title has a minimum and no tab`() {
         assertThat(titleErrors("   ")).containsExactly(ProblemFieldError("title", FieldErrorCode.REQUIRED))
         assertThat(titleErrors("a\tb")).containsExactly(ProblemFieldError("title", FieldErrorCode.INVALID_CHARACTER))
+        assertThat(titleErrors(" ${"😀".repeat(200)} ")).isEmpty()
+        assertThat(titleErrors("a".repeat(201)))
+            .containsExactly(ProblemFieldError("title", FieldErrorCode.TOO_LONG, max = 200))
     }
 
     // tests.md: be-cards C12

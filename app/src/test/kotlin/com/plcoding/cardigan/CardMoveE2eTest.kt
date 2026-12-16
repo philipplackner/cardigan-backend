@@ -217,6 +217,8 @@ class CardMoveE2eTest : CardApiE2eTest() {
             }
 
         moveCard(first.id, card.id, columnId, -1).assertProblem(ErrorCode.NOT_FOUND)
+        postMove(first.id, card.id, """{"columnId":"$columnId"}""").assertProblem(ErrorCode.NOT_FOUND)
+        postMove(first.id, card.id, """{"columnId":"$columnId","position":null}""").assertProblem(ErrorCode.NOT_FOUND)
 
         assertThat(state()).isEqualTo(before)
     }

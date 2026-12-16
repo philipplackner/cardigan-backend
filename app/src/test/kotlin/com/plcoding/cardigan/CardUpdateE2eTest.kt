@@ -270,14 +270,15 @@ class CardUpdateE2eTest : CardApiE2eTest() {
     }
 
     // tests.md: be-cards A104
-    @Test
-    fun `labelIds of another type is MALFORMED_REQUEST and changes nothing`() {
+    @ParameterizedTest
+    @ValueSource(strings = ["\"<label ID>\"", "[123]", "[true]", "[[]]", "[{}]", "\"\"", "{}"])
+    fun `labelIds of another type is MALFORMED_REQUEST and changes nothing`(labelIds: String) {
         val board = createBoard(token)
         val (bug, api) = createLabels("Bug", "api")
         val card = setLabels(board.id, createCard(board.id, board.x, "A").id, bug)
 
-        val problem =
-            patchCard(board.id, card.id, json("labelIds" to api.id)).assertProblem(ErrorCode.MALFORMED_REQUEST)
+        val body = """{"labelIds":${labelIds.replace("<label ID>", api.id)}}"""
+        val problem = patchCard(board.id, card.id, body).assertProblem(ErrorCode.MALFORMED_REQUEST)
 
         assertThat(problem.fieldErrors).isEmpty()
         assertThat(getCard(board.id, card.id)).isEqualTo(card)

@@ -100,6 +100,7 @@ class BoardDtoMappersTest {
             prop(BoardSummaryDto::id).isEqualTo(board.id)
             prop(BoardSummaryDto::name).isEqualTo("Roadmap")
             prop(BoardSummaryDto::key).isEqualTo("CRD")
+            prop(BoardSummaryDto::cardCount).isEqualTo(2)
             prop(BoardSummaryDto::createdAt).isEqualTo(created)
             prop(BoardSummaryDto::updatedAt).isEqualTo(updated)
         }
