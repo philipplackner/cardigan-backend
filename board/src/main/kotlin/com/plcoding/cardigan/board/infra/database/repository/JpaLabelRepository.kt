@@ -3,9 +3,11 @@ package com.plcoding.cardigan.board.infra.database.repository
 import com.plcoding.cardigan.board.domain.exception.LabelNameAlreadyUsedException
 import com.plcoding.cardigan.board.domain.model.Label
 import com.plcoding.cardigan.board.domain.repository.LabelRepository
+import com.plcoding.cardigan.board.infra.config.BoardProperties
 import com.plcoding.cardigan.board.infra.database.entity.LabelEntity
 import com.plcoding.cardigan.board.infra.database.mapper.toLabel
 import com.plcoding.cardigan.board.infra.database.mapper.toLabelEntity
+import jakarta.persistence.EntityManager
 import org.hibernate.exception.ConstraintViolationException
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Repository
@@ -14,6 +16,8 @@ import java.util.UUID
 @Repository
 class JpaLabelRepository(
     private val springDataLabelRepository: SpringDataLabelRepository,
+    private val entityManager: EntityManager,
+    private val boardProperties: BoardProperties,
 ) : LabelRepository {
     override fun findByIdAndOwnerId(
         id: UUID,
@@ -23,10 +27,32 @@ class JpaLabelRepository(
     override fun findByIdAndOwnerIdForUpdate(
         id: UUID,
         ownerId: UUID,
-    ): Label? = springDataLabelRepository.findWithLockByIdAndOwnerId(id, ownerId)?.toLabel()
+    ): Label? {
+        entityManager.limitLockWait(boardProperties.lockTimeout)
+        return springDataLabelRepository.findWithLockByIdAndOwnerId(id, ownerId)?.toLabel()
+    }
 
     override fun findAllByOwnerId(ownerId: UUID): List<Label> =
         springDataLabelRepository.findAllByOwnerId(ownerId).map { it.toLabel() }
+
+    override fun findAllByIdsAndOwnerId(
+        ids: Set<UUID>,
+        ownerId: UUID,
+    ): List<Label> {
+        if (ids.isEmpty()) return emptyList()
+        return springDataLabelRepository.findAllByIdInAndOwnerId(ids, ownerId).map { it.toLabel() }
+    }
+
+    override fun lockAllByIdsAndOwnerId(
+        ids: Set<UUID>,
+        ownerId: UUID,
+    ): List<Label> {
+        if (ids.isEmpty()) return emptyList()
+        entityManager.limitLockWait(boardProperties.lockTimeout)
+        return springDataLabelRepository.findWithSharedLockByIdInAndOwnerIdOrderByIdAsc(ids, ownerId).map {
+            it.toLabel()
+        }
+    }
 
     override fun existsByOwnerAndNameKey(
         ownerId: UUID,

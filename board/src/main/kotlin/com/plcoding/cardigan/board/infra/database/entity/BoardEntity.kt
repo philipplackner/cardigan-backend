@@ -34,7 +34,7 @@ class BoardEntity(
     // why: the database default lets ddl-auto add the column to existing dev rows.
     @Column(name = "last_card_number", nullable = false)
     @ColumnDefault("0")
-    var lastCardNumber: Int = 0,
+    var lastCardNumber: Int,
 ) {
     companion object {
         const val OWNER_KEY_UNIQUE = "boards_owner_key_unique"

@@ -13,6 +13,7 @@ fun BoardEntity.toBoard(): Board =
         key = key,
         createdAt = createdAt,
         updatedAt = updatedAt,
+        lastCardNumber = lastCardNumber,
     )
 
 fun Board.toBoardEntity(): BoardEntity =
@@ -23,6 +24,7 @@ fun Board.toBoardEntity(): BoardEntity =
         key = key,
         createdAt = createdAt,
         updatedAt = updatedAt,
+        lastCardNumber = lastCardNumber,
     )
 
 fun ColumnEntity.toColumn(): Column =

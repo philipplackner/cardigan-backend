@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Configuration
 import java.time.Duration
 
 /**
- * @property lockTimeout how long a write waits for the row lock of its board before it fails.
+ * @property lockTimeout how long a write waits for each row lock of a board or label before it fails.
  */
 @ConfigurationProperties("cardigan.board")
 data class BoardProperties(

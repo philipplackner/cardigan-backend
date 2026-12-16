@@ -22,7 +22,7 @@ interface LabelRepository {
     fun findAllByIdsAndOwnerId(
         ids: Set<UUID>,
         ownerId: UUID,
-    ): List<Label> = TODO()
+    ): List<Label>
 
     /**
      * Like [findAllByIdsAndOwnerId], and takes a shared lock on the labels until the transaction
@@ -31,7 +31,7 @@ interface LabelRepository {
     fun lockAllByIdsAndOwnerId(
         ids: Set<UUID>,
         ownerId: UUID,
-    ): List<Label> = TODO()
+    ): List<Label>
 
     fun existsByOwnerAndNameKey(
         ownerId: UUID,

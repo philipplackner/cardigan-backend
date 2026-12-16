@@ -13,6 +13,7 @@ import assertk.assertions.isTrue
 import com.plcoding.cardigan.board.domain.exception.LabelNameAlreadyUsedException
 import com.plcoding.cardigan.board.domain.model.Label
 import com.plcoding.cardigan.board.domain.model.LabelColor
+import com.plcoding.cardigan.board.infra.config.BoardConfig
 import com.plcoding.cardigan.common.MutableClock
 import com.plcoding.cardigan.common.PostgresTestConfig
 import org.hibernate.exception.ConstraintViolationException
@@ -31,9 +32,9 @@ import java.time.OffsetDateTime
 import java.util.UUID
 
 @Tag("integration")
-@DataJpaTest
+@DataJpaTest(properties = ["cardigan.board.lock-timeout=5s"])
 @ActiveProfiles("test")
-@Import(PostgresTestConfig::class, JpaLabelRepository::class)
+@Import(PostgresTestConfig::class, BoardConfig::class, JpaLabelRepository::class)
 class JpaLabelRepositoryTest
     @Autowired
     constructor(

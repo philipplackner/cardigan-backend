@@ -22,8 +22,8 @@ All packages are below `com.plcoding.cardigan`. "The design" is `design.md`, abo
 
 - [x] 4.1 [scaffold] Add the `CardRepository` interface, `CardEntity`, `CardLabelEntity` and `BoardEntity.lastCardNumber` with `@ColumnDefault("0")` as the design's data model describes, `JpaCardRepository` with stub bodies, and the two new `LabelRepository` methods with temporary `TODO()` default bodies. Verify with `./gradlew build` passing.
 - [x] 4.2 [red] Write C30-C44 from tests.md in `:board` `infra/database/repository` as `JpaCardRepositoryTest` and, for C43 and C44, new test files. Add the two lookups to `FakeLabelRepository`. Import `BoardConfig` and set `cardigan.board.lock-timeout` in `JpaLabelRepositoryTest`.
-- [ ] 4.3 [green] Map `lastCardNumber` in the board entity mappers. Implement `JpaCardRepository` with `SpringDataCardRepository`, `SpringDataCardLabelRepository` and `CardEntityMappers.kt`, loading labels with one extra query. Verify with C30-C43 passing.
-- [ ] 4.4 [green] Move `SET LOCAL lock_timeout` into `EntityManager.limitLockWait(timeout)` and call it before every locking query in `JpaBoardRepository` and `JpaLabelRepository`. Implement the two label lookups, with the locking one ordered by ID and using a shared lock. Remove the default bodies from `LabelRepository`. Verify with the tests of 4.2, `BoardLockTimeoutIntegrationTest` and `LabelServiceIntegrationTest` passing.
+- [x] 4.3 [green] Map `lastCardNumber` in the board entity mappers. Implement `JpaCardRepository` with `SpringDataCardRepository`, `SpringDataCardLabelRepository` and `CardEntityMappers.kt`, loading labels with one extra query. Verify with C30-C43 passing.
+- [x] 4.4 [green] Move `SET LOCAL lock_timeout` into `EntityManager.limitLockWait(timeout)` and call it before every locking query in `JpaBoardRepository` and `JpaLabelRepository`. Implement the two label lookups, with the locking one ordered by ID and using a shared lock. Remove the default bodies from `LabelRepository`. Verify with the tests of 4.2, `BoardLockTimeoutIntegrationTest` and `LabelServiceIntegrationTest` passing.
 
 ## 5. Card operations
 

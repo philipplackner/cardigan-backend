@@ -23,6 +23,18 @@ interface SpringDataLabelRepository : JpaRepository<LabelEntity, UUID> {
 
     fun findAllByOwnerId(ownerId: UUID): List<LabelEntity>
 
+    fun findAllByIdInAndOwnerId(
+        ids: Set<UUID>,
+        ownerId: UUID,
+    ): List<LabelEntity>
+
+    // Locks in ID order, so two card updates and a label delete can't wait for each other.
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    fun findWithSharedLockByIdInAndOwnerIdOrderByIdAsc(
+        ids: Set<UUID>,
+        ownerId: UUID,
+    ): List<LabelEntity>
+
     fun existsByOwnerIdAndNameKey(
         ownerId: UUID,
         nameKey: String,
