@@ -47,7 +47,7 @@ class ColumnController(
         @RequestBody request: CreateColumnRequest,
         @PathVariable boardId: UUID,
     ): ColumnDto {
-        boardService.get(requestUserId, boardId)
+        boardService.requireBoard(requestUserId, boardId)
         requestValidator.validate(request)
         return columnService.create(requestUserId, boardId, request.toColumnName()).toColumnDto()
     }
@@ -82,7 +82,7 @@ class ColumnController(
 
     @DeleteMapping("/{columnId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(operationId = "deleteColumn", summary = "Delete a column")
+    @Operation(operationId = "deleteColumn", summary = "Delete a column with its cards")
     @ApiErrors(StatusCodes.NOT_FOUND, ErrorCode.NOT_FOUND)
     fun deleteColumn(
         @PathVariable boardId: UUID,

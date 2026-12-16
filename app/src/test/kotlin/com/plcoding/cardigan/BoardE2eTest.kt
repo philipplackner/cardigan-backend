@@ -7,7 +7,6 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEqualTo
 import assertk.assertions.matches
 import com.plcoding.cardigan.common.domain.exception.ErrorCode
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpMethod
 import java.util.UUID
@@ -16,15 +15,10 @@ import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-class BoardE2eTest : BoardApiE2eTest() {
-    private lateinit var token: String
-
+class BoardE2eTest : CardApiE2eTest() {
     private val lowercaseUuid = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
-    @BeforeEach
-    fun setUp() {
-        token = signIn().token
-    }
+    private fun Json.asListItemWithoutCards(): Json = this - "columns" + mapOf("cardCount" to 0)
 
     private fun createRaw(
         json: String,
@@ -39,6 +33,7 @@ class BoardE2eTest : BoardApiE2eTest() {
         token: String = this.token,
     ) = patch("/api/v1/boards/$boardId", token, json)
 
+    // tests.md: be-cards A90
     @Test
     fun `full board has exactly id, name, key, createdAt, updatedAt and columns`() {
         val created = createBoard(token, "Roadmap", "CRD")
@@ -56,21 +51,26 @@ class BoardE2eTest : BoardApiE2eTest() {
             ),
         )
         assertThat(board).isEqualTo(created)
+        createCard(board.id, board.x, "A")
+        assertThat(getBoard(token, board.id).keys).isEqualTo(board.keys)
     }
 
+    // tests.md: be-cards A91
     @Test
     fun `board whose columns were all deleted has an empty columns array`() {
         val board = createBoard(token)
+        createCard(board.id, board.y, "A")
         board.columns.forEach { delete("/api/v1/boards/${board.id}/columns/${it.id}", token) }
 
         assertThat(getBoard(token, board.id)["columns"]).isEqualTo(emptyList<Any>())
     }
 
+    // tests.md: be-cards A92
     @Test
-    fun `list item has exactly id, name, key, createdAt and updatedAt`() {
+    fun `list item has exactly id, name, key, cardCount, createdAt and updatedAt`() {
         val board = createBoard(token)
 
-        assertThat(listBoards(token)).containsExactly(board - "columns")
+        assertThat(listBoards(token)).containsExactly(board.asListItemWithoutCards())
     }
 
     @Test
@@ -166,7 +166,7 @@ class BoardE2eTest : BoardApiE2eTest() {
         assertThat(
             jdbcTemplate.queryForObject("SELECT count(*) FROM board_service.columns", Int::class.java),
         ).isEqualTo(3)
-        assertThat(listBoards(token)).containsExactly(first - "columns")
+        assertThat(listBoards(token)).containsExactly(first.asListItemWithoutCards())
     }
 
     @Test
@@ -256,7 +256,7 @@ class BoardE2eTest : BoardApiE2eTest() {
         oneMinuteLater()
         val second = createBoard(token, key = "BB")
 
-        assertThat(listBoards(token)).containsExactly(second - "columns", first - "columns")
+        assertThat(listBoards(token)).containsExactly(second.asListItemWithoutCards(), first.asListItemWithoutCards())
     }
 
     @Test
@@ -424,7 +424,7 @@ class BoardE2eTest : BoardApiE2eTest() {
 
         assertThat(result.status).isEqualTo(204)
         assertThat(result.body).isEqualTo("")
-        assertThat(listBoards(token)).containsExactly(kept - "columns")
+        assertThat(listBoards(token)).containsExactly(kept.asListItemWithoutCards())
         assertThat(storedColumns(gone.id)).isEqualTo(0)
         assertThat(storedColumns(kept.id)).isEqualTo(3)
     }
@@ -549,7 +549,7 @@ class BoardE2eTest : BoardApiE2eTest() {
 
         val board = createBoard(orphan)
 
-        assertThat(listBoards(orphan)).containsExactly(board - "columns")
+        assertThat(listBoards(orphan)).containsExactly(board.asListItemWithoutCards())
     }
 
     @Test
@@ -560,5 +560,130 @@ class BoardE2eTest : BoardApiE2eTest() {
         call(HttpMethod.GET, "/api/v1/boards/$id").assertProblem(ErrorCode.UNAUTHENTICATED)
         call(HttpMethod.PATCH, "/api/v1/boards/$id", json = "{}").assertProblem(ErrorCode.UNAUTHENTICATED)
         call(HttpMethod.DELETE, "/api/v1/boards/$id").assertProblem(ErrorCode.UNAUTHENTICATED)
+    }
+
+    // Cards in the full board
+
+    // tests.md: be-cards A80
+    @Test
+    fun `full board holds the cards of each column, and an empty array where there are none`() {
+        val board = createBoard(token)
+        createCards(board.id, board.x, "A", "B")
+        val c = createCard(board.id, board.z, "C")
+        updateCard(board.id, c.id, "description" to "Steps", "labelIds" to listOf(createLabel("Bug").id))
+
+        val after = getBoard(token, board.id)
+
+        assertThat(after.cardsIn(board.x).titlesAndPositions()).containsExactly("A" to 0, "B" to 1)
+        assertThat(after.column("In progress")["cards"]).isEqualTo(emptyList<Any>())
+        assertThat(after.cardsIn(board.z)).containsExactly(getCard(board.id, c.id))
+        assertThat(after.cardsIn(board.z).single()["description"]).isEqualTo("Steps")
+        assertThat(
+            after
+                .cardsIn(board.z)
+                .single()
+                .labels
+                .names(),
+        ).containsExactly("Bug")
+    }
+
+    // tests.md: be-cards A81
+    @Test
+    fun `full board shows the cards in position order after a move`() {
+        val board = createBoard(token)
+        val (_, b) = createCards(board.id, board.x, "A", "B")
+        assertThat(moveCard(board.id, b.id, board.x, 0).status).isEqualTo(200)
+
+        assertThat(getBoard(token, board.id).cardsIn(board.x).titlesAndPositions()).containsExactly("B" to 0, "A" to 1)
+    }
+
+    // tests.md: be-cards A82
+    @Test
+    fun `columns of a new board have empty card arrays`() {
+        val board = createBoard(token)
+
+        assertThat(board.columns.map { it["cards"] })
+            .containsExactly(emptyList<Any>(), emptyList<Any>(), emptyList<Any>())
+    }
+
+    // tests.md: be-cards A83
+    @Test
+    fun `rename returns the board with its unchanged cards`() {
+        val board = createBoard(token)
+        fullCard(board.id, board.x)
+        createCard(board.id, board.y, "B")
+        val before = getBoard(token, board.id)
+        oneMinuteLater()
+
+        val result = patchBoard(board.id, """{"name":"Platform"}""")
+
+        assertThat(result.status).isEqualTo(200)
+        assertThat(result.json().columns).isEqualTo(before.columns)
+        assertThat(
+            result
+                .json()
+                .allCards()
+                .size,
+        ).isEqualTo(2)
+    }
+
+    // tests.md: be-cards A84
+    @Test
+    fun `column endpoints return columns without cards`() {
+        val board = createBoard(token)
+        listOf(board.x, board.y, board.z).forEach { createCard(board.id, it, "A") }
+
+        val created = createColumn(token, board.id, "Review")
+        val renamed = patch("/api/v1/boards/${board.id}/columns/${board.x}", token, """{"name":"Backlog"}""")
+        val moved = move(token, board.id, board.z, 0)
+
+        assertThat(renamed.status).isEqualTo(200)
+        assertThat(moved.status).isEqualTo(200)
+        assertThat(
+            moved
+                .json()
+                .columns.size,
+        ).isEqualTo(4)
+        (listOf(created, renamed.json()) + moved.json().columns).forEach {
+            assertThat(it.keys).isEqualTo(setOf("id", "name", "position", "createdAt", "updatedAt"))
+        }
+    }
+
+    private fun cardCounts(): Map<Any?, Any?> = listBoards(token).associate { it["key"] to it["cardCount"] }
+
+    // tests.md: be-cards A85
+    @Test
+    fun `board list counts the cards in all columns of each board`() {
+        val first = createBoard(token, key = "AA")
+        createBoard(token, key = "BB")
+        createCards(first.id, first.x, "A", "B")
+        createCard(first.id, first.y, "C")
+
+        assertThat(cardCounts()).isEqualTo(mapOf("AA" to 3, "BB" to 0))
+    }
+
+    // tests.md: be-cards A86
+    @Test
+    fun `card count follows card and column deletes`() {
+        val board = createBoard(token, key = "AA")
+        val cards = createCards(board.id, board.x, "A", "B", "C")
+        createCards(board.id, board.y, "D", "E")
+
+        assertThat(deleteCard(board.id, cards[0].id).status).isEqualTo(204)
+        assertThat(cardCounts()).isEqualTo(mapOf("AA" to 4))
+        assertThat(delete("/api/v1/boards/${board.id}/columns/${board.y}", token).status).isEqualTo(204)
+        assertThat(cardCounts()).isEqualTo(mapOf("AA" to 2))
+    }
+
+    // tests.md: be-cards A87
+    @Test
+    fun `move keeps the card count`() {
+        val board = createBoard(token, key = "AA")
+        val cards = createCards(board.id, board.x, "A", "B")
+        createCard(board.id, board.y, "C")
+
+        assertThat(moveCard(board.id, cards[0].id, board.y, 0).status).isEqualTo(200)
+
+        assertThat(cardCounts()).isEqualTo(mapOf("AA" to 3))
     }
 }

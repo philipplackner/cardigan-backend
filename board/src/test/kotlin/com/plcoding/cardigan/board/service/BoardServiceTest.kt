@@ -10,7 +10,9 @@ import assertk.assertions.isNotEqualTo
 import com.plcoding.cardigan.board.domain.exception.BoardKeyAlreadyUsedException
 import com.plcoding.cardigan.board.domain.exception.BoardNotFoundException
 import com.plcoding.cardigan.board.domain.model.Board
+import com.plcoding.cardigan.board.domain.model.BoardSummary
 import com.plcoding.cardigan.board.fake.FakeBoardRepository
+import com.plcoding.cardigan.board.fake.FakeCardRepository
 import com.plcoding.cardigan.board.fake.FakeColumnRepository
 import com.plcoding.cardigan.common.MutableClock
 import org.junit.jupiter.api.Test
@@ -21,9 +23,10 @@ import java.util.UUID
 class BoardServiceTest {
     private val start = Instant.parse("2026-11-15T09:15:30.123Z")
     private val clock = MutableClock(start)
-    private val columns = FakeColumnRepository()
-    private val boards = FakeBoardRepository(columns)
-    private val service = BoardService(boards, columns, clock)
+    private val cards = FakeCardRepository()
+    private val columns = FakeColumnRepository(cards)
+    private val boards = FakeBoardRepository(columns, cards)
+    private val service = BoardService(boards, columns, clock, cards)
 
     private val ann = UUID.randomUUID()
     private val bob = UUID.randomUUID()
@@ -202,26 +205,52 @@ class BoardServiceTest {
         val a = service.create(ann, "A", "AA").board
         oneMinuteLater()
         val b = service.create(ann, "B", "BB").board
-        assertThat(service.list(ann).map { it.id }).containsExactly(b.id, a.id)
+        assertThat(service.listSummaries(ann).map { it.board.id }).containsExactly(b.id, a.id)
         oneMinuteLater()
 
         service.rename(ann, a.id, "A2")
 
-        assertThat(service.list(ann).map { it.id }).containsExactly(a.id, b.id)
+        assertThat(service.listSummaries(ann).map { it.board.id }).containsExactly(a.id, b.id)
     }
 
     @Test
     fun `boards created at the same instant are listed by ID`() {
         val created = (1..5).map { service.create(ann, "Board", "K" + ('A' + it)).board }
 
-        assertThat(service.list(ann).map { it.id }).isEqualTo(created.map { it.id }.sortedBy { it.toString() })
+        assertThat(
+            service.listSummaries(ann).map { it.board.id },
+        ).isEqualTo(created.map { it.id }.sortedBy { it.toString() })
     }
 
     @Test
     fun `list holds only the owner's boards and is empty without any`() {
         val own = service.create(ann, "Roadmap", "CRD").board
 
-        assertThat(service.list(ann)).containsExactly(own)
-        assertThat(service.list(bob)).isEmpty()
+        assertThat(service.listSummaries(ann)).containsExactly(BoardSummary(own, cardCount = 0))
+        assertThat(service.listSummaries(bob)).isEmpty()
+    }
+
+    // tests.md: be-cards C29
+    @Test
+    fun `summaries are newest change first, each with the number of its cards`() {
+        val fixture = CardFixture(start)
+        val service = BoardService(fixture.boards, fixture.columns, clock, fixture.cards)
+        val empty = fixture.board(ann, "AA", updatedAt = start.plusSeconds(2))
+        val one = fixture.board(ann, "BB", updatedAt = start.plusSeconds(3))
+        val three = fixture.board(ann, "CC", updatedAt = start.plusSeconds(1))
+        val foreign = fixture.board(bob, "AA")
+        fixture.card(fixture.column(one), "A")
+        val column = fixture.column(three)
+        fixture.card(column, "A")
+        fixture.card(column, "B")
+        fixture.card(fixture.column(three), "C")
+        fixture.card(fixture.column(foreign), "A")
+
+        assertThat(service.listSummaries(ann)).containsExactly(
+            BoardSummary(fixture.stored(one), cardCount = 1),
+            BoardSummary(fixture.stored(empty), cardCount = 0),
+            BoardSummary(fixture.stored(three), cardCount = 3),
+        )
+        assertThat(service.listSummaries(UUID.randomUUID())).isEmpty()
     }
 }

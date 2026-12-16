@@ -38,7 +38,7 @@ class BoardController(
 ) {
     @GetMapping
     @Operation(operationId = "listBoards", summary = "List the signed-in user's boards, without their columns")
-    fun listBoards(): BoardListDto = boardService.list(requestUserId).toBoardListDto()
+    fun listBoards(): BoardListDto = boardService.listSummaries(requestUserId).toBoardListDto()
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -50,7 +50,7 @@ class BoardController(
     ): BoardDto = boardService.create(requestUserId, request.toBoardName(), request.toBoardKey()).toBoardDto()
 
     @GetMapping("/{boardId}")
-    @Operation(operationId = "getBoard", summary = "Get a board with its columns")
+    @Operation(operationId = "getBoard", summary = "Get a board with its columns and cards")
     @ApiErrors(StatusCodes.NOT_FOUND, ErrorCode.NOT_FOUND)
     fun getBoard(
         @PathVariable boardId: UUID,
@@ -64,14 +64,14 @@ class BoardController(
         @RequestBody request: UpdateBoardRequest,
         @PathVariable boardId: UUID,
     ): BoardDto {
-        boardService.get(requestUserId, boardId)
+        boardService.requireBoard(requestUserId, boardId)
         requestValidator.validate(request)
         return boardService.rename(requestUserId, boardId, request.toBoardName()).toBoardDto()
     }
 
     @DeleteMapping("/{boardId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(operationId = "deleteBoard", summary = "Delete a board with its columns")
+    @Operation(operationId = "deleteBoard", summary = "Delete a board with its columns and cards")
     @ApiErrors(StatusCodes.NOT_FOUND, ErrorCode.NOT_FOUND)
     fun deleteBoard(
         @PathVariable boardId: UUID,

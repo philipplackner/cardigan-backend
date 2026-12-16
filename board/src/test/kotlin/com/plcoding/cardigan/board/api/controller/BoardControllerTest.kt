@@ -13,6 +13,7 @@ import com.plcoding.cardigan.board.api.dto.CreateBoardRequest
 import com.plcoding.cardigan.board.api.dto.UpdateBoardRequest
 import com.plcoding.cardigan.board.domain.exception.BoardNotFoundException
 import com.plcoding.cardigan.board.fake.FakeBoardRepository
+import com.plcoding.cardigan.board.fake.FakeCardRepository
 import com.plcoding.cardigan.board.fake.FakeColumnRepository
 import com.plcoding.cardigan.board.service.BoardService
 import com.plcoding.cardigan.common.MutableClock
@@ -29,9 +30,10 @@ import java.util.UUID
 class BoardControllerTest {
     private val start = Instant.parse("2026-11-15T09:15:30.123Z")
     private val clock = MutableClock(start)
-    private val columns = FakeColumnRepository()
-    private val boards = FakeBoardRepository(columns)
-    private val controller = BoardController(BoardService(boards, columns, clock), plainRequestValidator)
+    private val cards = FakeCardRepository()
+    private val columns = FakeColumnRepository(cards)
+    private val boards = FakeBoardRepository(columns, cards)
+    private val controller = BoardController(BoardService(boards, columns, clock, cards), plainRequestValidator)
 
     private val ann = UUID.randomUUID()
     private val bob = UUID.randomUUID()

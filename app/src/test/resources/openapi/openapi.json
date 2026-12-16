@@ -36,11 +36,42 @@
         "required" : [ "accessToken", "accessTokenExpiresAt" ],
         "type" : "object"
       },
+      "BoardColumnDto" : {
+        "properties" : {
+          "cards" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CardDto"
+            },
+            "type" : "array"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "position" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "cards", "createdAt", "id", "name", "position", "updatedAt" ],
+        "type" : "object"
+      },
       "BoardDto" : {
         "properties" : {
           "columns" : {
             "items" : {
-              "$ref" : "#/components/schemas/ColumnDto"
+              "$ref" : "#/components/schemas/BoardColumnDto"
             },
             "type" : "array"
           },
@@ -80,6 +111,10 @@
       },
       "BoardSummaryDto" : {
         "properties" : {
+          "cardCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "createdAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -99,7 +134,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "id", "key", "name", "updatedAt" ],
+        "required" : [ "cardCount", "createdAt", "id", "key", "name", "updatedAt" ],
         "type" : "object"
       },
       "CardDto" : {
@@ -984,7 +1019,7 @@
         "security" : [ {
           "bearerAuth" : [ ]
         } ],
-        "summary" : "Delete a board with its columns",
+        "summary" : "Delete a board with its columns and cards",
         "tags" : [ "Boards" ]
       },
       "get" : {
@@ -1043,7 +1078,7 @@
         "security" : [ {
           "bearerAuth" : [ ]
         } ],
-        "summary" : "Get a board with its columns",
+        "summary" : "Get a board with its columns and cards",
         "tags" : [ "Boards" ]
       },
       "patch" : {
@@ -1650,7 +1685,7 @@
         "security" : [ {
           "bearerAuth" : [ ]
         } ],
-        "summary" : "Delete a column",
+        "summary" : "Delete a column with its cards",
         "tags" : [ "Columns" ]
       },
       "patch" : {

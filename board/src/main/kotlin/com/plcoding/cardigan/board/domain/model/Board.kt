@@ -26,7 +26,7 @@ data class Board(
 data class BoardWithColumns(
     val board: Board,
     val columns: List<Column>,
-    val cards: List<Card> = emptyList(),
+    val cards: List<Card>,
 )
 
 /** A board as an entry of the board list, with the number of cards in all its columns. */

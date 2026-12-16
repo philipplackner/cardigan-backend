@@ -64,9 +64,9 @@ class BoardConcurrencyIntegrationTest : BoardIntegrationTest() {
             boardService.get(
                 owner,
                 boardService
-                    .list(owner)
+                    .listSummaries(owner)
                     .single()
-                    .id,
+                    .board.id,
             )
         assertThat(board.names()).containsExactly("To do" to 0, "In progress" to 1, "Done" to 2)
         assertThat(board.board.updatedAt).isEqualTo(board.columns.maxOf { it.updatedAt })

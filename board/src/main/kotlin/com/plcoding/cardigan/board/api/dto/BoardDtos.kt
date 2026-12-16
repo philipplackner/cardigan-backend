@@ -7,21 +7,22 @@ import com.plcoding.cardigan.common.api.validation.ValidText
 import java.time.Instant
 import java.util.UUID
 
-/** A full board: its own fields plus all its columns in position order. */
+/** A full board: its own fields plus all its columns in position order, each with its cards. */
 data class BoardDto(
     val id: UUID,
     val name: String,
     val key: String,
     val createdAt: Instant,
     val updatedAt: Instant,
-    val columns: List<ColumnDto>,
+    val columns: List<BoardColumnDto>,
 )
 
-/** A board as an entry of the board list, without its columns. */
+/** A board as an entry of the board list, with the number of its cards but without its columns. */
 data class BoardSummaryDto(
     val id: UUID,
     val name: String,
     val key: String,
+    val cardCount: Int,
     val createdAt: Instant,
     val updatedAt: Instant,
 )

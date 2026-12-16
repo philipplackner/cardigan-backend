@@ -17,6 +17,7 @@ interface ColumnRepository {
 
     fun save(column: Column): Column
 
+    /** Deletes the column. Its cards go with it. */
     fun delete(id: UUID)
 
     /**

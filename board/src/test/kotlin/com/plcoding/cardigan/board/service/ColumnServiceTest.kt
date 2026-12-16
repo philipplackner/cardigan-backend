@@ -12,6 +12,7 @@ import com.plcoding.cardigan.board.domain.exception.ColumnNotFoundException
 import com.plcoding.cardigan.board.domain.model.BoardWithColumns
 import com.plcoding.cardigan.board.domain.model.Column
 import com.plcoding.cardigan.board.fake.FakeBoardRepository
+import com.plcoding.cardigan.board.fake.FakeCardRepository
 import com.plcoding.cardigan.board.fake.FakeColumnRepository
 import com.plcoding.cardigan.common.MutableClock
 import com.plcoding.cardigan.common.domain.exception.FieldOutOfRangeException
@@ -24,9 +25,10 @@ import java.util.UUID
 class ColumnServiceTest {
     private val start = Instant.parse("2026-11-15T09:15:30.123Z")
     private val clock = MutableClock(start)
-    private val columns = FakeColumnRepository()
-    private val boards = FakeBoardRepository(columns)
-    private val boardService = BoardService(boards, columns, clock)
+    private val cards = FakeCardRepository()
+    private val columns = FakeColumnRepository(cards)
+    private val boards = FakeBoardRepository(columns, cards)
+    private val boardService = BoardService(boards, columns, clock, cards)
     private val service = ColumnService(boards, columns, clock)
 
     private val ann = UUID.randomUUID()

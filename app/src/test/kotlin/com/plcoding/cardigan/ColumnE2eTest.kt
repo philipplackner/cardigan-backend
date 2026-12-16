@@ -41,7 +41,7 @@ class ColumnE2eTest : BoardApiE2eTest() {
                 "updatedAt" to "2026-11-15T09:15:30.123Z",
             ),
         )
-        assertThat(getBoard(token, board.id).columns.last()).isEqualTo(column)
+        assertThat(getBoard(token, board.id).columns.last() - "cards").isEqualTo(column)
     }
 
     @Test
@@ -161,7 +161,7 @@ class ColumnE2eTest : BoardApiE2eTest() {
                 .columns
                 .namesAndPositions(),
         ).containsExactly("C" to 0, "A" to 1, "B" to 2)
-        assertThat(getBoard(token, board.id).columns).isEqualTo(result.json().columns)
+        assertThat(getBoard(token, board.id).columns.map { it - "cards" }).isEqualTo(result.json().columns)
     }
 
     @Test
@@ -289,7 +289,7 @@ class ColumnE2eTest : BoardApiE2eTest() {
         val result = patch(columnPath(board, "B"), token, """{"name":" B "}""")
 
         assertThat(result.status).isEqualTo(200)
-        assertThat(result.json()).isEqualTo(board.column("B"))
+        assertThat(result.json()).isEqualTo(board.column("B") - "cards")
         assertThat(getBoard(token, board.id)).isEqualTo(board)
     }
 
@@ -301,7 +301,7 @@ class ColumnE2eTest : BoardApiE2eTest() {
         val result = patch(columnPath(board, "B"), token, "{}")
 
         assertThat(result.status).isEqualTo(200)
-        assertThat(result.json()).isEqualTo(board.column("B"))
+        assertThat(result.json()).isEqualTo(board.column("B") - "cards")
         assertThat(getBoard(token, board.id)).isEqualTo(board)
     }
 
@@ -313,7 +313,7 @@ class ColumnE2eTest : BoardApiE2eTest() {
         val result = move(token, board.id, board.column("B").id, 1)
 
         assertThat(result.status).isEqualTo(200)
-        assertThat(result.json().columns).isEqualTo(board.columns)
+        assertThat(result.json().columns).isEqualTo(board.columns.map { it - "cards" })
         assertThat(getBoard(token, board.id)).isEqualTo(board)
     }
 

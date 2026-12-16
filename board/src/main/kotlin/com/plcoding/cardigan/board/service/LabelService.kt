@@ -102,8 +102,7 @@ class LabelService(
         labelRepository.deleteByIdAndOwnerId(labelId, ownerId)
     }
 
-    // The locked label can't be attached anywhere meanwhile, so no further board can join. A fixed
-    // order keeps two label deletes from waiting for each other.
+    // why: a fixed order keeps two label deletes from waiting for each other.
     private fun lockBoardsWithLabel(
         ownerId: UUID,
         labelId: UUID,

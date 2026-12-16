@@ -5,7 +5,6 @@ import com.plcoding.cardigan.board.api.dto.BoardListDto
 import com.plcoding.cardigan.board.api.dto.BoardSummaryDto
 import com.plcoding.cardigan.board.api.dto.CreateBoardRequest
 import com.plcoding.cardigan.board.api.dto.UpdateBoardRequest
-import com.plcoding.cardigan.board.domain.model.Board
 import com.plcoding.cardigan.board.domain.model.BoardSummary
 import com.plcoding.cardigan.board.domain.model.BoardWithColumns
 import com.plcoding.cardigan.board.domain.model.normalizeBoardKey
@@ -18,25 +17,21 @@ fun BoardWithColumns.toBoardDto(): BoardDto =
         key = board.key,
         createdAt = board.createdAt,
         updatedAt = board.updatedAt,
-        columns = columns.toColumnDtos(),
+        columns = toBoardColumnDtos(),
     )
 
-fun Board.toBoardSummaryDto(): BoardSummaryDto =
+fun BoardSummary.toBoardSummaryDto(): BoardSummaryDto =
     BoardSummaryDto(
-        id = id,
-        name = name,
-        key = key,
-        createdAt = createdAt,
-        updatedAt = updatedAt,
+        id = board.id,
+        name = board.name,
+        key = board.key,
+        cardCount = cardCount,
+        createdAt = board.createdAt,
+        updatedAt = board.updatedAt,
     )
-
-fun List<Board>.toBoardListDto(): BoardListDto = BoardListDto(map { it.toBoardSummaryDto() })
-
-fun BoardSummary.toBoardSummaryDto(): BoardSummaryDto = TODO()
 
 /** The boards in the given order. */
-@JvmName("boardSummariesToBoardListDto")
-fun List<BoardSummary>.toBoardListDto(): BoardListDto = TODO()
+fun List<BoardSummary>.toBoardListDto(): BoardListDto = BoardListDto(map { it.toBoardSummaryDto() })
 
 /** The normalized name of a validated request. */
 fun CreateBoardRequest.toBoardName(): String = normalizeText(checkNotNull(name))

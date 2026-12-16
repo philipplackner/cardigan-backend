@@ -12,7 +12,7 @@ interface BoardRepository {
 
     /**
      * Loads the board and locks its row until the transaction ends, so writers to one board run one
-     * after the other. Every write to a board or its columns starts with it.
+     * after the other. Every write to a board, its columns or its cards takes it before reading them.
      */
     fun lockByIdAndOwner(
         id: UUID,
@@ -30,6 +30,6 @@ interface BoardRepository {
     /** Throws `BoardKeyAlreadyUsedException` when the owner already has a board with the key. */
     fun save(board: Board): Board
 
-    /** Deletes the board. Its columns go with it. */
+    /** Deletes the board. Its columns and cards go with it. */
     fun delete(id: UUID)
 }

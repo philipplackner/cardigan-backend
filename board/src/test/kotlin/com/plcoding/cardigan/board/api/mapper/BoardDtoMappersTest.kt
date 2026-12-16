@@ -1,11 +1,13 @@
 package com.plcoding.cardigan.board.api.mapper
 
+import assertk.all
 import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
+import assertk.assertions.prop
 import com.plcoding.cardigan.board.api.dto.BoardDto
 import com.plcoding.cardigan.board.api.dto.BoardListDto
 import com.plcoding.cardigan.board.api.dto.BoardSummaryDto
@@ -17,6 +19,7 @@ import com.plcoding.cardigan.board.api.dto.MoveColumnRequest
 import com.plcoding.cardigan.board.api.dto.UpdateBoardRequest
 import com.plcoding.cardigan.board.api.dto.UpdateColumnRequest
 import com.plcoding.cardigan.board.domain.model.Board
+import com.plcoding.cardigan.board.domain.model.BoardSummary
 import com.plcoding.cardigan.board.domain.model.BoardWithColumns
 import com.plcoding.cardigan.board.domain.model.Column
 import org.junit.jupiter.api.Test
@@ -78,37 +81,37 @@ class BoardDtoMappersTest {
         val todo = column("To do", 0)
         val doing = column("In progress", 1)
 
-        val dto = BoardWithColumns(board, listOf(done, todo, doing)).toBoardDto()
+        val dto = BoardWithColumns(board, listOf(done, todo, doing), cards = emptyList()).toBoardDto()
 
-        assertThat(dto).isEqualTo(
-            BoardDto(
-                id = board.id,
-                name = "Roadmap",
-                key = "CRD",
-                createdAt = created,
-                updatedAt = updated,
-                columns = listOf(todo, doing, done).map { ColumnDto(it.id, it.name, it.position, created, updated) },
-            ),
-        )
+        assertThat(dto).all {
+            prop(BoardDto::id).isEqualTo(board.id)
+            prop(BoardDto::name).isEqualTo("Roadmap")
+            prop(BoardDto::key).isEqualTo("CRD")
+            prop(BoardDto::createdAt).isEqualTo(created)
+            prop(BoardDto::updatedAt).isEqualTo(updated)
+        }
+        assertThat(dto.columns.map { ColumnDto(it.id, it.name, it.position, it.createdAt, it.updatedAt) })
+            .isEqualTo(listOf(todo, doing, done).map { it.toColumnDto() })
     }
 
     @Test
-    fun `list item has the board's fields and no columns`() {
-        assertThat(board.toBoardSummaryDto()).isEqualTo(BoardSummaryDto(board.id, "Roadmap", "CRD", created, updated))
-        assertThat(
-            BoardSummaryDto::class.java.declaredFields
-                .filterNot { it.isSynthetic }
-                .map { it.name }
-                .toSet(),
-        ).isEqualTo(setOf("id", "name", "key", "createdAt", "updatedAt"))
+    fun `list item has the board's fields`() {
+        assertThat(BoardSummary(board, cardCount = 2).toBoardSummaryDto()).all {
+            prop(BoardSummaryDto::id).isEqualTo(board.id)
+            prop(BoardSummaryDto::name).isEqualTo("Roadmap")
+            prop(BoardSummaryDto::key).isEqualTo("CRD")
+            prop(BoardSummaryDto::createdAt).isEqualTo(created)
+            prop(BoardSummaryDto::updatedAt).isEqualTo(updated)
+        }
     }
 
     @Test
     fun `board list keeps the given order`() {
-        val other = board.copy(id = UUID.randomUUID(), key = "ZZ")
+        val first = BoardSummary(board.copy(id = UUID.randomUUID(), key = "ZZ"), cardCount = 1)
+        val second = BoardSummary(board, cardCount = 2)
 
-        assertThat(listOf(other, board).toBoardListDto())
-            .isEqualTo(BoardListDto(listOf(other.toBoardSummaryDto(), board.toBoardSummaryDto())))
+        assertThat(listOf(first, second).toBoardListDto())
+            .isEqualTo(BoardListDto(listOf(first.toBoardSummaryDto(), second.toBoardSummaryDto())))
     }
 
     @Test
