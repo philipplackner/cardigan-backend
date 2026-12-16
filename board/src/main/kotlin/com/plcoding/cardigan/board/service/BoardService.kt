@@ -3,9 +3,11 @@ package com.plcoding.cardigan.board.service
 import com.plcoding.cardigan.board.domain.exception.BoardKeyAlreadyUsedException
 import com.plcoding.cardigan.board.domain.exception.BoardNotFoundException
 import com.plcoding.cardigan.board.domain.model.Board
+import com.plcoding.cardigan.board.domain.model.BoardSummary
 import com.plcoding.cardigan.board.domain.model.BoardWithColumns
 import com.plcoding.cardigan.board.domain.model.Column
 import com.plcoding.cardigan.board.domain.repository.BoardRepository
+import com.plcoding.cardigan.board.domain.repository.CardRepository
 import com.plcoding.cardigan.board.domain.repository.ColumnRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Isolation
@@ -22,6 +24,7 @@ class BoardService(
     private val boardRepository: BoardRepository,
     private val columnRepository: ColumnRepository,
     private val clock: Clock,
+    private val cardRepository: CardRepository? = null,
 ) {
     /** Creates the board together with its default columns, or nothing at all. */
     @Transactional
@@ -61,6 +64,10 @@ class BoardService(
 
     @Transactional(readOnly = true)
     fun list(ownerId: UUID): List<Board> = boardRepository.findAllByOwnerId(ownerId)
+
+    /** The owner's boards in the order of the board list, each with its number of cards. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    fun listSummaries(ownerId: UUID): List<BoardSummary> = TODO()
 
     // One snapshot for both reads, so a board deleted in between never comes back without columns.
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

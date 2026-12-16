@@ -18,6 +18,21 @@ interface LabelRepository {
 
     fun findAllByOwnerId(ownerId: UUID): List<Label>
 
+    /** The labels of the owner among [ids]. IDs that name no label of the owner are left out. */
+    fun findAllByIdsAndOwnerId(
+        ids: Set<UUID>,
+        ownerId: UUID,
+    ): List<Label> = TODO()
+
+    /**
+     * Like [findAllByIdsAndOwnerId], and takes a shared lock on the labels until the transaction
+     * ends. Nobody can change or delete them meanwhile, but others can take the same lock.
+     */
+    fun lockAllByIdsAndOwnerId(
+        ids: Set<UUID>,
+        ownerId: UUID,
+    ): List<Label> = TODO()
+
     fun existsByOwnerAndNameKey(
         ownerId: UUID,
         nameKey: String,

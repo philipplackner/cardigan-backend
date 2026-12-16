@@ -7,9 +7,10 @@ import kotlin.reflect.KClass
 /**
  * The field must be present and not null, reported as `REQUIRED`. Request DTO properties are
  * nullable, so every missing field is reported at once. The OpenAPI document lists only these
- * properties as required.
+ * properties as required. On a list entry, as in `List<@Required String?>?`, a null entry is
+ * reported with its index, and the list itself stays optional.
  */
-@Target(AnnotationTarget.FIELD)
+@Target(AnnotationTarget.FIELD, AnnotationTarget.TYPE)
 @Retention(AnnotationRetention.RUNTIME)
 @MustBeDocumented
 @Constraint(validatedBy = [RequiredValidator::class])

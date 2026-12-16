@@ -5,6 +5,8 @@ import com.plcoding.cardigan.board.domain.exception.LabelNotFoundException
 import com.plcoding.cardigan.board.domain.model.Label
 import com.plcoding.cardigan.board.domain.model.LabelChanges
 import com.plcoding.cardigan.board.domain.model.LabelColor
+import com.plcoding.cardigan.board.domain.repository.BoardRepository
+import com.plcoding.cardigan.board.domain.repository.CardRepository
 import com.plcoding.cardigan.board.domain.repository.LabelRepository
 import com.plcoding.cardigan.board.domain.text.codePointOrder
 import org.springframework.stereotype.Service
@@ -16,6 +18,8 @@ import java.util.UUID
 class LabelService(
     private val labelRepository: LabelRepository,
     private val clock: Clock,
+    private val boardRepository: BoardRepository? = null,
+    private val cardRepository: CardRepository? = null,
 ) {
     /** Creates a label from an already normalized [name]. */
     @Transactional

@@ -5,6 +5,7 @@ import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
+import org.hibernate.annotations.ColumnDefault
 import java.time.Instant
 import java.util.UUID
 
@@ -30,6 +31,10 @@ class BoardEntity(
     var createdAt: Instant,
     @Column(name = "updated_at", nullable = false)
     var updatedAt: Instant,
+    // why: the database default lets ddl-auto add the column to existing dev rows.
+    @Column(name = "last_card_number", nullable = false)
+    @ColumnDefault("0")
+    var lastCardNumber: Int = 0,
 ) {
     companion object {
         const val OWNER_KEY_UNIQUE = "boards_owner_key_unique"

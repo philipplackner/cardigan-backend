@@ -24,3 +24,6 @@ data class LabelChanges(
     val name: String? = null,
     val color: LabelColor? = null,
 )
+
+/** The labels ordered by the code points of the case-folded name. */
+fun List<Label>.sortedByName(): List<Label> = TODO()
