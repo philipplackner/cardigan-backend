@@ -14,6 +14,9 @@ import com.plcoding.cardigan.board.api.dto.LabelDto
 import com.plcoding.cardigan.board.api.dto.UpdateLabelRequest
 import com.plcoding.cardigan.board.domain.exception.LabelNotFoundException
 import com.plcoding.cardigan.board.domain.model.LabelColor
+import com.plcoding.cardigan.board.fake.FakeBoardRepository
+import com.plcoding.cardigan.board.fake.FakeCardRepository
+import com.plcoding.cardigan.board.fake.FakeColumnRepository
 import com.plcoding.cardigan.board.fake.FakeLabelRepository
 import com.plcoding.cardigan.board.service.LabelService
 import com.plcoding.cardigan.common.MutableClock
@@ -31,7 +34,9 @@ class LabelControllerTest {
     private val start = Instant.parse("2026-11-15T09:15:30.123Z")
     private val clock = MutableClock(start)
     private val labels = FakeLabelRepository()
-    private val controller = LabelController(LabelService(labels, clock), plainRequestValidator)
+    private val cards = FakeCardRepository()
+    private val boards = FakeBoardRepository(FakeColumnRepository(cards), cards)
+    private val controller = LabelController(LabelService(labels, clock, boards, cards), plainRequestValidator)
 
     private val ann = UUID.randomUUID()
     private val bob = UUID.randomUUID()

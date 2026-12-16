@@ -12,6 +12,9 @@ import com.plcoding.cardigan.board.domain.exception.LabelNameAlreadyUsedExceptio
 import com.plcoding.cardigan.board.domain.exception.LabelNotFoundException
 import com.plcoding.cardigan.board.domain.model.LabelChanges
 import com.plcoding.cardigan.board.domain.model.LabelColor
+import com.plcoding.cardigan.board.fake.FakeBoardRepository
+import com.plcoding.cardigan.board.fake.FakeCardRepository
+import com.plcoding.cardigan.board.fake.FakeColumnRepository
 import com.plcoding.cardigan.board.fake.FakeLabelRepository
 import com.plcoding.cardigan.common.MutableClock
 import org.junit.jupiter.api.Test
@@ -23,7 +26,9 @@ class LabelServiceTest {
     private val start = Instant.parse("2026-11-15T09:15:30.123Z")
     private val clock = MutableClock(start)
     private val repository = FakeLabelRepository()
-    private val service = LabelService(repository, clock)
+    private val cards = FakeCardRepository()
+    private val boards = FakeBoardRepository(FakeColumnRepository(cards), cards)
+    private val service = LabelService(repository, clock, boards, cards)
 
     private val owner = UUID.randomUUID()
     private val otherOwner = UUID.randomUUID()

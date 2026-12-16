@@ -2,6 +2,7 @@ package com.plcoding.cardigan.board.service
 
 import com.plcoding.cardigan.board.domain.exception.LabelNameAlreadyUsedException
 import com.plcoding.cardigan.board.domain.exception.LabelNotFoundException
+import com.plcoding.cardigan.board.domain.model.Board
 import com.plcoding.cardigan.board.domain.model.Label
 import com.plcoding.cardigan.board.domain.model.LabelChanges
 import com.plcoding.cardigan.board.domain.model.LabelColor
@@ -18,8 +19,8 @@ import java.util.UUID
 class LabelService(
     private val labelRepository: LabelRepository,
     private val clock: Clock,
-    private val boardRepository: BoardRepository? = null,
-    private val cardRepository: CardRepository? = null,
+    private val boardRepository: BoardRepository,
+    private val cardRepository: CardRepository,
 ) {
     /** Creates a label from an already normalized [name]. */
     @Transactional
@@ -80,13 +81,35 @@ class LabelService(
         return labelRepository.save(changed.copy(updatedAt = clock.instant()))
     }
 
+    /**
+     * Deletes the label and removes it from every card. `updatedAt` of those cards and their boards
+     * moves. Waits for the lock of every affected board.
+     */
     @Transactional
     fun delete(
         ownerId: UUID,
         labelId: UUID,
     ) {
-        if (labelRepository.deleteByIdAndOwnerId(labelId, ownerId) == 0) {
-            throw LabelNotFoundException(labelId)
-        }
+        labelRepository.findByIdAndOwnerIdForUpdate(labelId, ownerId) ?: throw LabelNotFoundException(labelId)
+        val boards = lockBoardsWithLabel(ownerId, labelId)
+        val now = clock.instant()
+        // Read again, because a change that held a board's lock may have removed the label there.
+        val affectedIds = cardRepository.findBoardIdsByLabelId(labelId)
+        cardRepository.detachLabel(labelId, now)
+        boards
+            .filter { it.id in affectedIds }
+            .forEach { boardRepository.save(it.copy(updatedAt = now)) }
+        labelRepository.deleteByIdAndOwnerId(labelId, ownerId)
     }
+
+    // The locked label can't be attached anywhere meanwhile, so no further board can join. A fixed
+    // order keeps two label deletes from waiting for each other.
+    private fun lockBoardsWithLabel(
+        ownerId: UUID,
+        labelId: UUID,
+    ): List<Board> =
+        cardRepository
+            .findBoardIdsByLabelId(labelId)
+            .sortedBy { it.toString() }
+            .mapNotNull { boardRepository.lockByIdAndOwner(it, ownerId) }
 }

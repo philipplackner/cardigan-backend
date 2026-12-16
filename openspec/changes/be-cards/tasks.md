@@ -36,7 +36,7 @@ All packages are below `com.plcoding.cardigan`. "The design" is `design.md`, abo
 
 - [x] 6.1 [scaffold] Add `boardRepository` and `cardRepository` as last parameters of `LabelService`, nullable with the temporary default `null`. Verify with `./gradlew build` passing.
 - [x] 6.2 [red] Write C19, C28, C46, C47, C50, C56 and C58 from tests.md in `:board` `service` as new test files. Pass the board and card fakes to `LabelService` in `LabelServiceTest` and `LabelControllerTest`.
-- [ ] 6.3 [green] Implement `LabelService.delete` as the design's "Board and label operations" describes: label lock, affected boards in ID order, second read after the locks, detach, touch, delete. Make both new parameters required. Verify with the tests of 6.2 passing.
+- [x] 6.3 [green] Implement `LabelService.delete` as the design's "Board and label operations" describes: label lock, affected boards in ID order, second read after the locks, detach, touch, delete. Make both new parameters required. Verify with the tests of 6.2 passing.
 
 ## 7. Cards in boards
 
