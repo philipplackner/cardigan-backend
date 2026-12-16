@@ -18,6 +18,7 @@ Boards, columns and labels exist, but there are no cards, so the core of the Kan
 - Each board list entry gets `cardCount` (D13).
 - Deleting a column or board deletes its cards.
 - Deleting a label removes it from all cards and moves the updated time of those cards and their boards (D9). The delete waits for the lock of every affected board and fails with 500 when a wait reaches the lock timeout (D14).
+- Card updates with labels, and label updates and deletes, wait for a running change of the same label at most as long as the lock timeout, and then fail with 500. Label renames had no limit before.
 - All card writes run under the board lock, so numbers stay unique and positions dense under concurrent requests (D10).
 - Changes that change nothing move no updated time (D13).
 - New tables `cards` and `card_labels` and a new column `boards.last_card_number` in `board_service`. No Flyway migration yet.
@@ -83,13 +84,13 @@ Not in this change: import/export, the baseline migration, server-side search, c
 ### Modified Capabilities
 
 - `boards`: the full board's columns carry their cards, and board list entries carry `cardCount`.
-- `labels`: deleting a label removes it from cards and moves the updated times of those cards and their boards.
+- `labels`: deleting a label removes it from cards and moves the updated times of those cards and their boards. Waits for a label's lock are bounded.
 
 `board-columns` doesn't change: its column representation stays without cards (D8). That a column delete removes its cards is specified in `cards`.
 
 ## Impact
 
-- **Code**: `:board` (card domain model, service, controller, DTOs, mappers, entities, repositories; changes to the board read paths and the label delete). `:common` (`@Required` on list entries, and the OpenAPI customizer for such lists). `:app` (E2E tests, snapshot).
+- **Code**: `:board` (card domain model, service, controller, DTOs, mappers, entities, repositories; changes to the board read paths and the label delete). `:common` (`@Required` on list entries). `:app` (E2E tests, snapshot).
 - **API**: five new operations and the schemas `CardDto`, `CardListDto`, `BoardColumnDto`, `CreateCardRequest`, `UpdateCardRequest` and `MoveCardRequest`. `BoardDto.columns` uses `BoardColumnDto`, which is `ColumnDto` plus `cards`. `BoardSummaryDto` gets `cardCount`. Additive on the wire.
 - **Dependencies**: none new.
 - **Database**: tables `board_service.cards` and `board_service.card_labels`, column `board_service.boards.last_card_number` with the default 0. Dev creates them through `ddl-auto: update`. They become part of the baseline migration before the first production deploy.

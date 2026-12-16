@@ -25,6 +25,10 @@ Every response with a full board SHALL carry, in each entry of `columns`, the fi
 - **WHEN** a user creates, renames or moves a column in a board with cards
 - **THEN** no column in the response has the field `cards`
 
+#### Scenario: Card created while the board is read
+- **WHEN** a card is created after a request has read the board row and before it reads the cards
+- **THEN** the response shows the state before the create: the old `updatedAt` and no new card
+
 ### Requirement: Board list entries carry their card count
 `cardCount` in a board list entry SHALL be the number of cards that currently exist in all columns of that board. The full board SHALL NOT have this field.
 

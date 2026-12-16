@@ -14,8 +14,9 @@ Scope: the `Workflow` line in decisions.md makes the whole change test-first.
 - **Time.** T0 is the clock during the Arrange step. T1 is `oneMinuteLater()`, called right before Act. Every "unchanged `updatedAt`" check needs this minute, otherwise it can't fail.
 - **"The board is unchanged"** means that `GET /api/v1/boards/{boardId}` before and after Act returns equal JSON, including every position and `updatedAt`.
 - **404 or 400** responses are asserted with `assertProblem(code)`. Field errors are compared as whole objects, so a missing `max` or an extra field fails. Several field errors are compared in any order.
-- **Held lock (E2E).** A helper opens a JDBC connection from the app's `DataSource` with auto-commit off, runs `SELECT 1 FROM board_service.boards WHERE id = ? FOR UPDATE` (or the same on `board_service.labels`), and releases it with a rollback, also when the test fails.
+- **Held lock (E2E).** A helper opens a JDBC connection from the app's `DataSource` with auto-commit off, runs `SELECT 1 FROM board_service.boards WHERE id = ? FOR UPDATE` (or the same on `board_service.labels` or `board_service.cards`), and releases it with a rollback, also when the test fails.
 - **Line-up.** To force an order between two requests: hold a lock, send the first request on another thread, poll `pg_stat_activity` until one session of this database has `wait_event_type = 'Lock'`, send the second, poll until two have it, then release. Each poll has a limit of 3 seconds, below the 5 second lock timeout (D14). The module integration tests do the same with `holdBoardLock`.
+- **Stored cards in module integration tests** are read with `cardRepository.findAllByBoardId`, not with `boardService.get`, which returns cards only from task 7.3 on. This applies to "the board is unchanged" in C48, C50 and C51 too.
 
 Scenarios that HTTP can't trigger (a direct database write, a failing card save) have only a `C` test. A shorter lock timeout than the configured 5 seconds also needs the module level.
 
@@ -74,6 +75,7 @@ Scenarios that HTTP can't trigger (a direct database write, a failing card save)
 | `cards` > Move validation > Position of another type | A47 |
 | `cards` > Move validation > Target column not found | A48 |
 | `cards` > Move validation (range "as the columns are when the move is applied") | C55 |
+| `cards` > Move validation > Target column shrinks while the move waits | C55 |
 | `cards` > Delete a card > Middle card deleted | A49, C27 |
 | `cards` > Delete a card > Labels remain | A50 |
 | `cards` > Delete a card > Delete twice | A51 |
@@ -90,6 +92,7 @@ Scenarios that HTTP can't trigger (a direct database write, a failing card save)
 | `cards` > Card changes move updated times > Move within the column | A61 |
 | `cards` > Card changes move updated times > Move to another column | A62 |
 | `cards` > Card changes move updated times > Card change reorders the board list | A63 |
+| `cards` > A change that waited uses the time after its wait > Change that waited | C47 |
 | `cards` > Card writes on one board run one after the other > Simultaneous creates | A64 |
 | `cards` > Card writes on one board run one after the other > Opposite moves at the same time | A65 |
 | `cards` > Card writes on one board run one after the other > Move and column delete at the same time | A66 |
@@ -106,13 +109,14 @@ Scenarios that HTTP can't trigger (a direct database write, a failing card save)
 | `cards` > Card operations in the API document > Operations and tag | A75 |
 | `cards` > Card operations in the API document > Error statuses | A76 |
 | `cards` > Card operations in the API document > Response schemas | A77 |
-| `cards` > Card operations in the API document > Request schemas | A78, C16 |
+| `cards` > Card operations in the API document > Request schemas | A78 |
 | `boards` > A full board embeds its cards > Board with cards | A80, C08 |
 | `boards` > A full board embeds its cards > Order after a move | A81 |
 | `boards` > A full board embeds its cards > New board | A82 |
 | `boards` > A full board embeds its cards > Renamed board | A83 |
 | `boards` > A full board embeds its cards > Column responses have no cards | A84 |
 | `boards` > A full board embeds its cards (one consistent snapshot) | C57 |
+| `boards` > A full board embeds its cards > Card created while the board is read | C57 |
 | `boards` > Board list entries carry their card count > Counts per board | A85, C29 |
 | `boards` > Board list entries carry their card count > Count follows deletes | A86 |
 | `boards` > Board list entries carry their card count > Moves keep the count | A87 |
@@ -127,6 +131,7 @@ Scenarios that HTTP can't trigger (a direct database write, a failing card save)
 | `labels` > Deleting a label removes it from cards > Unused label | A96 |
 | `labels` > Deleting a label removes it from cards > Another user's label | A97 |
 | `labels` > Deleting a label removes it from cards (together or not at all) | C50 |
+| `labels` > Deleting a label removes it from cards > Failure during a label delete | C50 |
 | `labels` > Label edits leave cards and boards alone > Recolored label | A98 |
 | `labels` > A label delete and card changes at the same time > Delete while the label is attached | A99 |
 | `labels` > A label delete and card changes at the same time > Label removed while the delete waits | A105, C58 |
@@ -134,6 +139,8 @@ Scenarios that HTTP can't trigger (a direct database write, a failing card save)
 | `labels` > A label delete and card changes at the same time > Board deleted at the same time | A101 |
 | `labels` > A label delete waits for affected boards only for a limited time > Affected board stays locked | A102 |
 | `labels` > A label delete waits for affected boards only for a limited time > Unaffected board is locked | A103 |
+| `labels` > Waits for a label are bounded > Label stays locked | C46 |
+| `labels` > Card updates can share a label > Label shared by two card updates | C45 |
 
 ## Acceptance tests
 
@@ -526,7 +533,7 @@ Scenarios that HTTP can't trigger (a direct database write, a failing card save)
 - Level: E2E
 - Arrange: X has A, B, C; T1
 - Act: delete B
-- Expect: 204 with an empty body; X holds A and C equal to before, with C at position 1; the board's `updatedAt` is T1
+- Expect: 204 with an empty body; X holds A and C equal to before, with C at position 1; the board's `updatedAt` is T1; the `updatedAt` of X, Y and Z is T0
 - Must fail when: the gap stays, or C gets a new `updatedAt`
 
 ### A50: deleting a card keeps its labels
@@ -614,7 +621,7 @@ Scenarios that HTTP can't trigger (a direct database write, a failing card save)
 - Level: E2E
 - Arrange: card with `Bug`; label `api`; T1
 - Act: PATCH only `labelIds` with `api`
-- Expect: the card's and the board's `updatedAt` are T1
+- Expect: the card's and the board's `updatedAt` are T1; the `updatedAt` of X, Y and Z is T0
 - Must fail when: only title and description count as changes
 
 ### A61: a move within the column touches only the board
@@ -622,7 +629,7 @@ Scenarios that HTTP can't trigger (a direct database write, a failing card save)
 - Level: E2E
 - Arrange: X has A, B, C; T1
 - Act: move C to X, position 0
-- Expect: the board's `updatedAt` is T1; all three cards have T0
+- Expect: the board's `updatedAt` is T1; all three cards have T0; the `updatedAt` of X, Y and Z is T0
 - Must fail when: the moved card gets T1, as columns do
 
 ### A62: a move to another column touches the moved card and the board
@@ -924,9 +931,9 @@ Scenarios that HTTP can't trigger (a direct database write, a failing card save)
 ### A99: label delete against attaching it
 - Source: `labels` > A label delete and card changes at the same time > Delete while the label is attached; design > Locks
 - Level: E2E, both orders
-- Arrange: a card without labels, a label; T1. Order 1: hold the board's row lock and line up the update first, then the delete. Order 2: hold the label's row lock and line up the delete first, then the update.
-- Act: release the lock
-- Expect: the delete is 204 and no card carries the label. Either the update is 200 and the card's and the board's `updatedAt` are T1; or the update is 404 `NOT_FOUND` and the board is unchanged. Neither request is 500.
+- Arrange: a card without labels, a label; T1. Order 1: hold the row lock of the card (`SELECT ... FOR UPDATE` on `board_service.cards`), so the update stops after it has the label and board locks and its time; line up the update first, then the delete. Order 2: hold the label's row lock and line up the delete first, then the update.
+- Act: in order 1, move the clock to T2 (one more minute) while both wait; then release the lock
+- Expect: the delete is 204 and no card carries the label. Order 1: the update is 200, and the card's and the board's `updatedAt` are T2, the time of the delete. Order 2: the update is 404 `NOT_FOUND` and the board is unchanged. Neither request is 500.
 - Must fail when: the update doesn't lock the label (500 on the foreign key in order 2), or the delete reads the affected boards before it has the label lock (card loses the label without a new time)
 
 ### A100: two labels on the same boards are deleted at once
@@ -1130,16 +1137,6 @@ Unit tests build the services with fakes as `CardService(boards, columns, cards,
 - Act: validate each
 - Expect: no error; no error; exactly `tags[1]` `REQUIRED`
 - Must fail when: the annotation is accepted on the entry but never evaluated, or it also makes the list itself required
-
-### C16: items of a request array are not nullable in the document
-- Source: design > Changes to `:common`; `cards` > Card operations in the API document > Request schemas
-- Level: unit (`:common`, `CardiganOpenApiCustomizerUnitTest`)
-- Unit under test: `CardiganOpenApiCustomizer`
-- Technique: equivalence class
-- Arrange: a request schema with an array property whose items are nullable strings, one with `@ValidUuid` entries and one without
-- Act: customize the document
-- Expect: no item is nullable; the format `uuid` is still set on the first only
-- Must fail when: only the property's own `nullable` is cleared
 
 ### C17: create uses the locked board's state
 - Source: design > Card operations (Create), Public surface (errors)
@@ -1422,7 +1419,7 @@ Unit tests build the services with fakes as `CardService(boards, columns, cards,
 - Must fail when: the owner isn't part of the query
 
 ### C45: a card update doesn't block another reader of the label
-- Source: design > Locks (shared lock, `FOR SHARE`)
+- Source: design > Locks (shared lock, `FOR SHARE`); `labels` > Card updates can share a label > Label shared by two card updates
 - Level: module integration (lock timeout 5s)
 - Unit under test: `CardService.update`
 - Technique: break vector: concurrency
@@ -1432,7 +1429,7 @@ Unit tests build the services with fakes as `CardService(boards, columns, cards,
 - Must fail when: the update takes the exclusive lock, so cards on different boards wait for each other
 
 ### C46: every wait for a label lock is bounded
-- Source: design > Locks ("Every lock wait is bounded … This also bounds the wait of a label rename")
+- Source: design > Locks ("Every lock wait is bounded … This also bounds the wait of a label rename"); `labels` > Waits for a label are bounded > Label stays locked
 - Level: module integration (lock timeout 300ms)
 - Unit under test: `LabelService.update`, `LabelService.delete`, `CardService.update`
 - Technique: every way a collaborator can fail
@@ -1442,7 +1439,7 @@ Unit tests build the services with fakes as `CardService(boards, columns, cards,
 - Must fail when: `JpaLabelRepository` doesn't limit the wait, so the call hangs
 
 ### C47: the time is read after the lock is granted
-- Source: design > Card operations ("reads `clock.instant()` once, after its last lock was granted")
+- Source: design > Card operations ("reads `clock.instant()` once, after its last lock was granted"); `cards` > A change that waited uses the time after its wait > Change that waited; `labels` > Deleting a label removes it from cards
 - Level: module integration
 - Unit under test: `CardService.create/update/move/delete`, `LabelService.delete`
 - Technique: break vector: time
@@ -1468,7 +1465,7 @@ Unit tests build the services with fakes as `CardService(boards, columns, cards,
 - Technique: every way a collaborator can fail
 - Arrange: source A, B, C; target D, E; the next card save fails on purpose; advance the clock
 - Act: move A to the target, position 0
-- Expect: the move fails; `boardService.get` returns exactly the board as before
+- Expect: the move fails; `cardRepository.findAllByBoardId` returns exactly the cards as before, and `boardService.get` the same board and columns
 - Must fail when: the position shifts run outside the transaction
 
 ### C50: a label delete that fails late changes nothing
@@ -1570,7 +1567,7 @@ With the group that changes `BoardDto` and `BoardSummaryDto`:
 - `BoardE2eTest`: the board list is compared with `board - "columns"` in five places. It becomes that plus `"cardCount" to 0` (`boards` > Board representations). A92 replaces the list item test.
 - `ColumnE2eTest`: where a column from a full board is compared with a column from a column endpoint, compare without `cards` (`boards` > Column responses have no cards).
 - `OpenApiSnapshotTest`, board schemas: `cardCount` is required in the list item, and the items of `columns` are no longer the schema of the column endpoints (A88, A89).
-- `BoardDtoMappersTest`: the tests that construct `BoardDto` or `BoardSummaryDto`, or pin the fields of the latter, read fields that both shapes have.
+- `BoardDtoMappersTest`: the tests that construct `BoardDto` or `BoardSummaryDto`, or pin the fields of the latter, read fields that both shapes have. The list order test maps `BoardSummary` values through `List<BoardSummary>.toBoardListDto()`.
 - `BoardServiceTest` and `BoardConcurrencyIntegrationTest`: `list(owner)` becomes `listSummaries(owner)`.
 
 With the group that needs the new parameters:

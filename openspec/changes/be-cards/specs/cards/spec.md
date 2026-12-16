@@ -229,12 +229,16 @@ The valid range of `position` SHALL be 0 to n-1 within the card's current column
 - **WHEN** a user moves a card to a `columnId` that names no column, a column of another of their boards, or another user's column, with the position -1
 - **THEN** each response is 404 `NOT_FOUND`, and no position changes in any board
 
+#### Scenario: Target column shrinks while the move waits
+- **WHEN** column Y has two cards, one of them is deleted, and a move of a card of X to position 2 in Y waits for that delete
+- **THEN** the move is rejected with `position` `OUT_OF_RANGE` with `min` 0 and `max` 1, and X and Y have dense positions
+
 ### Requirement: Delete a card
 `DELETE /api/v1/boards/{boardId}/cards/{cardId}` SHALL permanently delete a card and SHALL return 204 with no body. The cards after it in its column SHALL move one position down and keep their `updatedAt`. Labels it carried SHALL NOT be deleted.
 
 #### Scenario: Middle card deleted
 - **WHEN** a column has the cards A, B, C and a user deletes B one minute after the board's last change
-- **THEN** the response is 204 with an empty body, and the column holds A and C at the positions 0 and 1 with unchanged `updatedAt`
+- **THEN** the response is 204 with an empty body, and the column holds A and C at the positions 0 and 1 with unchanged `updatedAt`, and the column's own `updatedAt` is unchanged
 
 #### Scenario: Labels remain
 - **WHEN** a card that carries the label `Bug` is deleted
@@ -291,11 +295,11 @@ A card create, an effective update, an effective move and a delete SHALL set the
 
 #### Scenario: Labels changed
 - **WHEN** a user sends only `labelIds` with a different set one minute after the board's last change
-- **THEN** the card's and the board's `updatedAt` are the time of the request
+- **THEN** the card's and the board's `updatedAt` are the time of the request, and no column's `updatedAt` changes
 
 #### Scenario: Move within the column
 - **WHEN** a card is moved to another position in its column one minute after the board's last change
-- **THEN** the board's `updatedAt` is the time of the move, and no card's `updatedAt` changes
+- **THEN** the board's `updatedAt` is the time of the move, and no card's and no column's `updatedAt` changes
 
 #### Scenario: Move to another column
 - **WHEN** a card is moved to another column one minute after the board's last change
@@ -304,6 +308,13 @@ A card create, an effective update, an effective move and a delete SHALL set the
 #### Scenario: Card change reorders the board list
 - **WHEN** a user creates board A, then board B, and then deletes a card of A
 - **THEN** the board list returns A before B
+
+### Requirement: A change that waited uses the time after its wait
+When a card request has to wait for another change to the same board or label, the time of the request SHALL be the time after that wait ended.
+
+#### Scenario: Change that waited
+- **WHEN** a card create waits for the board's row lock, and the clock moves one minute forward before the lock is released
+- **THEN** the card's `createdAt` and the board's `updatedAt` are the later time
 
 ### Requirement: Card writes on one board run one after the other
 Card creates, updates, moves and deletes on one board SHALL be applied one after the other, together with that board's column changes, each on the result of the one before. After any number of simultaneous requests, every column's card positions SHALL be exactly 0 to n-1, each used once, and no two cards of the board SHALL share a number. A move SHALL be stored in both columns or not at all.

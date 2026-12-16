@@ -96,6 +96,7 @@ class CardService(boardRepository, columnRepository, cardRepository, labelReposi
 // changed
 class BoardService(boardRepository, columnRepository, clock, cardRepository) {
     fun listSummaries(ownerId: UUID): List<BoardSummary>   // replaces list()
+    fun requireBoard(ownerId: UUID, boardId: UUID)
 }
 class LabelService(labelRepository, clock, boardRepository, cardRepository)
 ```
@@ -124,6 +125,9 @@ fun Card.toCardDto(): CardDto
 fun List<Card>.toCardListDto(): CardListDto              // keeps the given order
 fun BoardWithColumns.toBoardColumnDtos(): List<BoardColumnDto>   // columns and cards by position
 fun BoardSummary.toBoardSummaryDto(): BoardSummaryDto
+@JvmName("boardSummariesToBoardListDto")   // only while the List<Board> overload exists
+fun List<BoardSummary>.toBoardListDto(): BoardListDto    // keeps the given order
+// removed together with the BoardSummaryDto change: Board.toBoardSummaryDto(), List<Board>.toBoardListDto()
 fun CreateCardRequest.toCardTitle(): String              // normalized
 fun UpdateCardRequest.toCardChanges(): CardChanges       // normalized; duplicate IDs collapse
 fun UpdateCardRequest.wellFormedLabelIds(): Set<UUID>    // skips null and malformed entries; usable before validation
@@ -194,6 +198,7 @@ The moved card is saved after the bulk updates, which clear the persistence cont
 ### Board and label operations
 
 - `BoardService.get` and `rename` also load the board's cards. `create` returns an empty list. `listSummaries` loads the boards and then the counts with one grouped query, both in one `REPEATABLE_READ` read-only transaction.
+- `BoardService.requireBoard(ownerId, boardId)` only looks up the board and throws `BoardNotFoundException`. `ColumnController.createColumn` and `BoardController.updateBoard` call it before validation instead of `get`, so a reference check doesn't load cards.
 - `LabelService.delete`: lock the label (404 when missing), find the affected boards, lock them in ID order, then call `findBoardIdsByLabelId` again, because a change that held a board lock may have removed the label there meanwhile (D15). `detachLabel(labelId, now)`, touch only the locked boards that the second read still names, delete the label.
 - `LabelService.list` uses `sortedByName()`.
 - Column delete needs no new code. The database removes the cards.
@@ -217,7 +222,7 @@ A malformed ID in the body can't be looked up, so it is left to validation. If t
 ### Changes to `:common`
 
 - `@Required` gets `AnnotationTarget.TYPE`, so it works on list entries.
-- `CardiganOpenApiCustomizer` clears `nullable` on the items of a request array, because the Kotlin type of an entry is now `String?`.
+- `CardiganOpenApiCustomizer` needs no change: springdoc marks only properties as nullable, never the items of an array. A78 checks this on the generated document.
 
 ### OpenAPI
 
@@ -246,9 +251,10 @@ A `FakeCardRepository` in `board/src/test/.../fake`. `FakeBoardRepository` and `
 - [A deleted label and a deleted card look the same to a client that saves a card] → Accepted (D14). The cards-connect changes have to reload labels and the card after such a 404.
 - [`cards.board_id` could disagree with the column's board] → Only `CardService` writes cards, always with a column it found in the locked board.
 - [Positions have no unique constraint] → Same trade-off as for columns. The lock keeps them dense, and concurrency tests check it.
-- [No cap on cards] → A single account can create very large boards. A cap needs its own decision.
+- [No cap on cards (D13), full descriptions in every board and move response (D3, D11), and no rate limit on card endpoints] → One account can build a board whose responses are hundreds of megabytes. A few parallel loads can exhaust the heap of the single instance, and parallel moves on it can hold all pool connections, which affects every user. The lock timeout bounds each wait, but not the work itself, and a label delete can wait once per affected board. Accepted for v1 by D13. A cap on cards per board or a per-user request limit needs its own decision, and should get one before the first public deployment.
+- [`labelIds` has no size limit (D13), and every broken entry gets its own field error] → A 256 KB body can hold tens of thousands of broken entries and produce a response of several megabytes. Accepted for v1, because the body size limit bounds it. `be-import-export` has to look at this again if it raises the body limit for its path.
 - [`last_card_number` is a 32-bit integer] → After an import with the number 1,000,000,000 more than a billion cards can still be created in that board.
 
 ## Migration Plan
 
-Nothing is deployed. Dev gets the two tables and the new column through `ddl-auto: update` at the next start. The baseline migration has to carry the cascades, both check constraints, the unique constraint and the default of `last_card_number`.
+Nothing is deployed. Dev gets the two tables and the new column through `ddl-auto: update` at the next start. The baseline migration has to carry the foreign keys with their cascades, both check constraints, the unique constraint, the composite primary key of `card_labels`, the indexes `cards_column_position_idx` and `card_labels_label_idx`, and the default of `last_card_number`. `ddl-auto: validate` checks none of these except the tables and columns themselves, so compare the migrated schema with the data model above by hand.
