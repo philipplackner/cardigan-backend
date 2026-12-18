@@ -300,8 +300,15 @@ All test types are expected. See `spring-unit-testing` and `spring-integration-t
 - **Commit automatically** as soon as a logical chunk of work is done. Don't batch several chunks into one commit, and don't wait until the end of the session.
 - Use Conventional Commits with a scope where it fits, as in the existing history: `feat(<feature>): ...`, `fix(<feature>): ...`, `refactor: ...`, `test(<feature>): ...`, `build: ...`, `docs: ...`, `chore(config): ...`. Imperative mood, lowercase, no trailing period.
 - One logical change per commit. Unrelated changes go into separate commits.
-- Commit locally only. **Never push.** The user pushes.
-- Never amend or rewrite existing commits, never skip hooks (`--no-verify`), and never commit `.env` or other secrets.
+- Push as part of opening a pull request, or when the user asks.
+- Never amend or rewrite existing commits, never skip hooks (`--no-verify`), and never commit `.env` or other secrets. One exception: the slice branches (`<change-id>/<topic>`, named in its `slices.md`) of a change with the `careful-planning-tdd-stacked` schema may be rebased by its `restack.sh` and then pushed with `--force-with-lease`.
+- A bug fix goes into the open pull request whose change made the code wrong, not into whatever branch is checked out. For slice branches, follow "After the pull requests are open" in `openspec/schemas/careful-planning-tdd-stacked/schema.yaml`.
+
+### Branches
+
+- `master` holds production-ready code.
+- `dev` holds candidates for production. Pull requests of OpenSpec changes target `dev`.
+- Every OpenSpec change gets its own branches from `dev`, one or several, as its `slices.md` plans them.
 
 ---
 
