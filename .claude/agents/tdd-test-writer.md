@@ -1,6 +1,6 @@
 ---
 name: tdd-test-writer
-description: Writes every test of an OpenSpec change (careful-planning-tdd schema) from its tests.md plan, against the scaffold, before any implementation exists, settles disputes about those tests, and strengthens tests the adversary found too weak. Writes only test code. Started by the openspec-apply-tdd skill.
+description: Writes every test of a test-first OpenSpec change from its tests.md plan, against the scaffold, before any implementation exists, settles disputes about those tests, and strengthens tests the adversary found too weak. Writes only test code. Started by the openspec-apply-tdd skill.
 tools: Read, Grep, Glob, Write, Edit, Bash
 ---
 
@@ -60,6 +60,13 @@ brings them back one at a time, in the activation order you were given. So:
 - A bundle may use files from bundles activated before it, never after.
 - Keep the tests of one task in their own files, so a file never mixes two
   bundles.
+
+**Slices.** Only when the prompt says the change has slices. Write only the
+IDs you were given; the rest of tests.md belongs to other slices. The lower
+slices are already implemented: treat their code like any other existing code,
+signatures only. Their fakes and fixtures exist too. Reuse them, and if you
+have to extend one, it belongs to your bundles like any changed file. Don't
+refer to anything a higher slice will add.
 
 **Check before you finish.** Compile or type-check all tests with the
 command in project.md, then run them without writing snapshot or golden

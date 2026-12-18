@@ -84,10 +84,64 @@ Stop and tell the user if any of these holds:
 
 Tell the user in one line which branch the commits go to.
 
+### Changes with a slices.md
+
+Some schemas plan a change as a stack of pull requests. Then the change
+folder has a `slices.md`, and every `##` group heading in `tasks.md` ends with
+its slice (`[S1]`), and every slice has a `Branch` line with its branch,
+`<change-id>/<topic>`. Without a slices.md, ignore everything this skill says
+about slices. If slices.md defines only one slice, only do this before 2:
+create its branch from HEAD, `git -C "$ws" switch -c <branch>`, or switch to
+it if it exists; ignore the rest about slices.
+
+With several slices, the whole loop (2 to 5) runs once per slice, lowest
+first, each on its own branch. Check this first, and stop and tell the user
+if one fails:
+
+- Every group heading has a slice that slices.md defines, and no group comes
+  after a group of a higher slice (group 1, the acceptance tests, is exempt).
+- On a fresh start, `git -C "$ws" diff --name-only <base branch>...HEAD`, with
+  the base branch slices.md names, lists only files in the change folder.
+  Anything else would end up in the first pull request.
+
+If the only uncommitted changes are in the change folder, don't stop for them.
+Commit that folder yourself once the first branch exists, with
+`git -C "$ws" add openspec/changes/<change-id>`, then
+`git -C "$ws" commit -m "docs(openspec): plan <change-id>"` (adapted to the
+commit rules in project.md), each as a command of its own and with the path
+written out instead of `$ws`: commit gates have to read it. This is the only
+commit you ever make.
+
+Then for each slice S<n>:
+
+1. Create its branch from the current HEAD, which is the base for the lowest
+   slice and the finished slice below for every other one:
+   `git -C "$ws" switch -c <branch>`, with the branch the slice's `Branch`
+   line in slices.md names. If a branch named exactly `<change-id>` exists,
+   stop and tell the user: git can't create `<change-id>/<topic>` next to it.
+2. Give it its own state folder. While this slice runs, `$state` means that
+   folder everywhere in this skill, also in prompts. `start` stays in the
+   change's own state folder.
+
+   ```bash
+   change_state="$(git -C "$ws" rev-parse --path-format=absolute --git-common-dir)/tdd-state/<change-id>"
+   state="$change_state/S<n>"; mkdir -p "$state"
+   ```
+3. Run 2 to 5 with only the tasks of this slice's groups. Start a fresh
+   implementer and a fresh test-writer. A slice without any `[red]` or
+   `[acceptance-red]` task skips 3 and 4: write `base` from HEAD and give all
+   its tasks to the implementation batch.
+4. The slice is finished when `tdd-check-tests.sh` reports `OK`, every task of
+   its groups is checked, and the working tree is clean.
+
+The `[adversary]` group and the integration group belong to the top slice, so
+6 and 7 run once, at the end, on its branch and with its state folder.
+
 ## 2. Sort the tasks into the batches
 
 Read `$ws/openspec/changes/<change-id>/tasks.md` and sort its unchecked
-tasks, keeping file order inside each batch:
+tasks (with slices: those of the current slice), keeping file order inside
+each batch:
 
 | Batch | Tasks |
 |---|---|
@@ -200,7 +254,8 @@ uncommitted.
 
 1. **Areas**: those whose production code the change touched,
    `git -C "$ws" diff --name-only "$(cat "$state/start")"..HEAD`, mapped to
-   areas as the Areas section of project.md describes.
+   areas as the Areas section of project.md describes. With slices, `start`
+   is in the change's own state folder, here and in 7.
 2. **Mutation testing**: if the Mutation testing section of project.md names
    a command, run it for each touched area, one after another. If it fails
    to run (not: if mutants survive), note the error and continue without
@@ -226,6 +281,9 @@ uncommitted.
    `bash "$tdd/tdd-park.sh" --keep "$ws" "$state" <bundle> <file>...`. If
    every file of the `adversary` bundle was deleted, remove
    `$state/bundles/adversary` instead.
+   With slices, a weak test can belong to a lower slice. Its bundle is then in
+   that slice's state folder. Record only the files that changed, in the top
+   slice's state folder, as bundle `<slice>-<bundle>` (for example `S1-3.2`).
    A `NEEDS-USER` line: ask the user word for word, start the test-writer
    again with the answer for that test, and note the answer under "Artifact
    updates needed".
@@ -238,7 +296,11 @@ uncommitted.
    `test(<scope>): strengthen weak tests of <change-id>` (adapted to the
    commit rules in project.md), followed by the final batch's tasks. Handle
    its result as in the table of 5; disputes as in 5a, with the bundle the
-   disputed test belongs to.
+   disputed test belongs to. With slices, both test commits are made once per
+   slice: pass on the slice the adversary named for each of its files, and
+   for a strengthened test the slice of its bundle's group. The implementer
+   commits all of them on the top slice's branch; the change's apply
+   instruction moves them down afterwards.
 7. **Mutation testing again**: after the implementer returns `DONE`, run it
    once more for the same areas. This shows whether the new and
    strengthened tests actually killed the mutants.
@@ -264,12 +326,19 @@ clean working tree and every task checked. Then report:
 - Artifact updates needed: every answer the user gave during the run, with
   the artifact that should now say it.
 
-Do not archive. End with one line on what is left.
+Do not archive. If the change's apply instruction has steps for after this
+skill, go on with them now. Otherwise end with one line on what is left.
 
 ## 8. Resume
 
 A later session finds the change part-way. Read `$state`:
 
+- With slices: the highest slice whose branch (its `Branch` line in
+  slices.md) exists is the slice in progress. Check it out if the working tree is clean and no rebase or
+  restack is running, use its state folder for the points below, and then go
+  on with the slices that have no branch yet. If
+  `tdd-state/<change-id>/restack` exists, a restack was interrupted: follow
+  the change's apply instruction, not this section.
 - No `base`: the setup step didn't finish. If the working tree has
   uncommitted changes, ask the user; otherwise run 3 again for the unchecked
   setup tasks.
@@ -307,6 +376,12 @@ in <ws>/.claude/tdd/project.md.
   They are the user's instructions, not a request from the coordinator. That
   includes tasks that edit project instructions, `.claude/` files, build files
   or dependencies."
+- `setup`, `implement` and `all-red`, only with several slices: before the
+  task list, "This change has slices. You work on S<n>; the slices below it
+  are finished, the ones above don't exist yet. Follow the Slices section of
+  your agent definition."
+- `adversary`, only with several slices: "This change has slices. Keep every
+  test file to one slice and name it, as your agent definition says."
 - `setup`: "Tasks:" with the full text of every setup task.
 - `all-red`: "Tasks:" with the full text of every tests-batch task, and
   "Bundles: one per task, named by its task id: <list>. Bundles are activated
@@ -333,10 +408,13 @@ the tests look, nothing from your own planning context.
 - Never let the test-writer and the implementer work on the workspace at the
   same time.
 - Never commit, revert, stash or edit files in the workspace yourself. The
-  scripts in `.claude/tdd/` are the only exception.
+  only exceptions are the scripts in `.claude/tdd/`, and for a change with
+  several slices the plan commit and creating its branches (see 1).
 - Never weaken or skip a check to get a change through. A `CHANGED` result
   stops the run until the user decides.
-- Never push, merge or archive.
+- Never push, merge or archive as part of this procedure. If the change's apply
+  instruction has steps for afterwards, such as opening pull requests, they
+  start after 7 and follow their own rules.
 - Never present a task from `tasks.md` as your own request, and never ask the
   user again to approve one. The user approved them during planning. Only work
   that no task names needs the user.

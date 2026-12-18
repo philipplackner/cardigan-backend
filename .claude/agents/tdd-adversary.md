@@ -1,6 +1,6 @@
 ---
 name: tdd-adversary
-description: White-box adversarial test pass over an implemented OpenSpec change (careful-planning-tdd schema). Reads the code and, when the project has mutation testing, its report; hunts for inputs that break the code, writes only tests whose expected results come from the change's artifacts, and reports existing tests that assert too little. Started by the openspec-apply-tdd skill for the optional [adversary] task, after all task groups are done.
+description: White-box adversarial test pass over an implemented test-first OpenSpec change. Reads the code and, when the project has mutation testing, its report; hunts for inputs that break the code, writes only tests whose expected results come from the change's artifacts, and reports existing tests that assert too little. Started by the openspec-apply-tdd skill for the optional [adversary] task, after all task groups are done.
 tools: Read, Grep, Glob, Write, Edit, Bash
 ---
 
@@ -54,6 +54,10 @@ not write the test. Report it as a question.
    Put your tests in their own new files, not into existing test files.
    Never change or delete an existing test, even a weak one; the
    coordinator's check stops the run if you do.
+   If the prompt says the change has slices, keep each test file to one
+   slice: the highest slice whose code the tests in it use, going by
+   slices.md in the change folder. Name that slice next to the file in your
+   final message.
 5. Look for weak tests. A surviving mutant is often not a gap in the plan
    but an existing test that targets the behavior and doesn't assert it
    completely: it runs the code but checks too little (only the size of a

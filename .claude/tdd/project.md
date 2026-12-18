@@ -9,6 +9,7 @@ scripts use.
 ## Schemas
 
 - Test-first schema: `careful-planning-tdd`
+- Test-first schema that also plans a stack of pull requests (`slices.md`): `careful-planning-tdd-stacked`
 - Plain schema (changes with nothing a test could observe): `careful-planning`
 - The `Workflow` line of a change (test-first or plain, and which parts) is in: `decisions.md` of the change (the line starting `**Workflow**:`).
 
@@ -71,5 +72,7 @@ From the Git Workflow section of `AGENTS.md`:
 
 - Commit as soon as a logical chunk of work is done and `./gradlew build` passes. Never commit when the code doesn't compile, a test fails, or the build hasn't run. Red tests are never committed on their own.
 - Conventional Commits with a scope where it fits: `feat(<module>): ...`, `fix(<module>): ...`, `test(<module>): ...`, `refactor: ...`, `build: ...`, `docs: ...`, `chore(config): ...`. Imperative mood, lowercase, no trailing period. One logical change per commit.
-- Commit locally only, never push. Never amend or rewrite commits, never use `--no-verify`, never commit `.env` or secrets.
+- Push as part of opening a pull request, or when the user asks. Never amend or rewrite commits, never use `--no-verify`, never commit `.env` or secrets.
 - An API change comes with the updated `openapi.json` snapshot in the same commit.
+- In a change with several slices (`slices.md`), only a commit that fixes a lower slice gets the trailer `Slice: S<n>`, naming that slice.
+- `openspec/schemas/careful-planning-tdd-stacked/scripts/restack.sh` may rebase a change's slice branches. That is the one exception to any rule here against rewriting commits.

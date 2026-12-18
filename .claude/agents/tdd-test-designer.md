@@ -1,6 +1,6 @@
 ---
 name: tdd-test-designer
-description: Writes tests.md, the blind test plan of an OpenSpec change that uses the careful-planning-tdd schema, from the change's planning artifacts only. Never reads implementation code. Started by the planning session when the tests artifact is next; not for writing test code.
+description: Writes tests.md, the blind test plan of a test-first OpenSpec change, from the change's planning artifacts only. Never reads implementation code. Started by the planning session when the tests artifact is next; not for writing test code.
 tools: Read, Grep, Glob, Write, Edit, Bash
 ---
 
