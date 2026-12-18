@@ -1,4 +1,4 @@
-schema: careful-planning-tdd
+schema: careful-planning-tdd-stacked
 
 references:
   - id: cardigan-shared-specs
