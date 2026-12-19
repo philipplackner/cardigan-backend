@@ -18,7 +18,7 @@ interface ColumnRepository {
     fun save(column: Column): Column
 
     /** Inserts the columns, which must all be new. Does nothing for an empty list. */
-    fun insertAll(columns: List<Column>): Unit = TODO()
+    fun insertAll(columns: List<Column>)
 
     /** Deletes the column. Its cards go with it. */
     fun delete(id: UUID)

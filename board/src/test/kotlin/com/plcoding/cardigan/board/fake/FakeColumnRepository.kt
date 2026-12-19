@@ -33,6 +33,13 @@ class FakeColumnRepository(
         return column
     }
 
+    override fun insertAll(columns: List<Column>) {
+        columns.forEach { column ->
+            check(column.id !in this.columns) { "Column ${column.id} is already stored" }
+            this.columns[column.id] = column
+        }
+    }
+
     override fun delete(id: UUID) {
         columns.remove(id)
         cards?.deleteAllOfColumn(id)

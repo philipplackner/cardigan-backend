@@ -37,7 +37,7 @@ interface LabelRepository {
     fun lockAllByNameKeysAndOwnerId(
         nameKeys: Set<String>,
         ownerId: UUID,
-    ): List<Label> = TODO()
+    ): List<Label>
 
     fun existsByOwnerAndNameKey(
         ownerId: UUID,
@@ -53,7 +53,7 @@ interface LabelRepository {
     fun save(label: Label): Label
 
     /** Inserts the labels and silently skips those whose name key the owner already uses. */
-    fun insertAllUnlessNameUsed(labels: List<Label>): Unit = TODO()
+    fun insertAllUnlessNameUsed(labels: List<Label>)
 
     /** Returns the number of deleted labels, 0 or 1. */
     fun deleteByIdAndOwnerId(

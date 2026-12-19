@@ -40,8 +40,8 @@ All packages are below `com.plcoding.cardigan`. "The design" is `design.md`, abo
 
 - [x] 6.1 [scaffold] Add `limitLockWaits()` to `BoardRepository`, `insertAll` to `ColumnRepository` and `CardRepository`, and `lockAllByNameKeysAndOwnerId` and `insertAllUnlessNameUsed` to `LabelRepository`, each with a temporary `TODO()` default body. Add `BoardImportService` with a stub body. Verify with `./gradlew build` passing.
 - [x] 6.2 [red] Write C28-C32 and C34-C43, C46 and C51 from tests.md in `:board`, in `infra/database/repository` and `service`. Add the new methods to the four fakes, make `TickingClock` `internal`, and extend `BoardIntegrationTest` with the import service, the hooks of the failing adapters, the label adapter and the lock holder that tests.md lists.
-- [ ] 6.3 [green] Implement the five repository methods in the JPA adapters: the shared lock in ID order, the native `unnest` insert in name key order, and batches that flush and clear every 1,000 cards. Remove the default bodies from the interfaces. Verify with C34-C37 passing.
-- [ ] 6.4 [green] Implement `BoardImportService.importBoard` in the order of the design's "Storing an import", with the time limit from `cardigan.board.import-timeout-seconds`. Verify with all tests of 6.2 passing and no `TODO()` left in the repository interfaces.
+- [x] 6.3 [green] Implement the five repository methods in the JPA adapters: the shared lock in ID order, the native `unnest` insert in name key order, and batches that flush and clear every 1,000 cards. Remove the default bodies from the interfaces. Verify with C34-C37 passing.
+- [x] 6.4 [green] Implement `BoardImportService.importBoard` in the order of the design's "Storing an import", with the time limit from `cardigan.board.import-timeout-seconds`. Verify with all tests of 6.2 passing and no `TODO()` left in the repository interfaces.
 
 ## 7. Import endpoint [S3]
 

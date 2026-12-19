@@ -34,5 +34,5 @@ interface BoardRepository {
     fun delete(id: UUID)
 
     /** Bounds every later lock wait of the current transaction by the configured lock timeout. */
-    fun limitLockWaits(): Unit = TODO()
+    fun limitLockWaits()
 }

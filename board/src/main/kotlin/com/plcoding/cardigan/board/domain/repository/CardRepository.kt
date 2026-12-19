@@ -26,7 +26,7 @@ interface CardRepository {
     fun save(card: Card): Card
 
     /** Inserts the cards with their label sets. They must all be new. Does nothing for an empty list. */
-    fun insertAll(cards: List<Card>): Unit = TODO()
+    fun insertAll(cards: List<Card>)
 
     fun delete(id: UUID)
 

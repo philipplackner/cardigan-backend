@@ -35,6 +35,13 @@ interface SpringDataLabelRepository : JpaRepository<LabelEntity, UUID> {
         ownerId: UUID,
     ): List<LabelEntity>
 
+    // Locks in ID order for the same reason.
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    fun findWithSharedLockByNameKeyInAndOwnerIdOrderByIdAsc(
+        nameKeys: Set<String>,
+        ownerId: UUID,
+    ): List<LabelEntity>
+
     fun existsByOwnerIdAndNameKey(
         ownerId: UUID,
         nameKey: String,

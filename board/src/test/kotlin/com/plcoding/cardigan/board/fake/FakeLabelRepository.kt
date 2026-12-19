@@ -39,6 +39,11 @@ class FakeLabelRepository : LabelRepository {
         ownerId: UUID,
     ): List<Label> = findAllByIdsAndOwnerId(ids, ownerId)
 
+    override fun lockAllByNameKeysAndOwnerId(
+        nameKeys: Set<String>,
+        ownerId: UUID,
+    ): List<Label> = labels.values.filter { it.nameKey in nameKeys && it.ownerId == ownerId }
+
     override fun existsByOwnerAndNameKey(
         ownerId: UUID,
         nameKey: String,
@@ -53,6 +58,15 @@ class FakeLabelRepository : LabelRepository {
         if (clash) throw LabelNameAlreadyUsedException()
         labels[label.id] = label
         return label
+    }
+
+    override fun insertAllUnlessNameUsed(labels: List<Label>) {
+        labels.forEach { label ->
+            val used =
+                this.labels.values
+                    .any { it.ownerId == label.ownerId && it.nameKey == label.nameKey }
+            if (!used) this.labels[label.id] = label
+        }
     }
 
     override fun deleteByIdAndOwnerId(

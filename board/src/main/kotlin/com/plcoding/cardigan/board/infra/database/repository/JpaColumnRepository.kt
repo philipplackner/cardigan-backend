@@ -30,6 +30,13 @@ class JpaColumnRepository(
         return springDataColumnRepository.save(column.toColumnEntity(board)).toColumn()
     }
 
+    override fun insertAll(columns: List<Column>) {
+        columns.forEach { column ->
+            val board = entityManager.getReference(BoardEntity::class.java, column.boardId)
+            entityManager.persist(column.toColumnEntity(board))
+        }
+    }
+
     override fun delete(id: UUID) {
         springDataColumnRepository.deleteById(id)
     }
