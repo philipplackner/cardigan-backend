@@ -5,6 +5,8 @@ import com.plcoding.cardigan.board.domain.text.foldCase
 import java.time.Instant
 import java.util.UUID
 
+const val LABEL_NAME_MAX_LENGTH = 30
+
 /**
  * A label of one user. [name] is the normalized name as entered. [nameKey] is its case-folded form,
  * which decides uniqueness per owner and the list order.

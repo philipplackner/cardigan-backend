@@ -53,3 +53,13 @@ open class RateLimitedException(
         require(retryAfterSeconds >= 1) { "retryAfterSeconds must be at least 1" }
     }
 }
+
+/**
+ * An uploaded export file breaks [rule] at [path], a JSON path in the file or `$` for the whole file.
+ * Answered with 422 `INVALID_EXPORT_FILE` and no field errors. Both values are logged, so they never
+ * hold content of the file.
+ */
+open class InvalidExportFileException(
+    val path: String,
+    val rule: String,
+) : RuntimeException("Invalid export file: $rule at $path")

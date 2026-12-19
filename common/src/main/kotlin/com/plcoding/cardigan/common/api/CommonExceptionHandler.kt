@@ -7,6 +7,7 @@ import com.plcoding.cardigan.common.domain.exception.ErrorCode
 import com.plcoding.cardigan.common.domain.exception.FieldErrorCode
 import com.plcoding.cardigan.common.domain.exception.FieldOutOfRangeException
 import com.plcoding.cardigan.common.domain.exception.InvalidCredentialsException
+import com.plcoding.cardigan.common.domain.exception.InvalidExportFileException
 import com.plcoding.cardigan.common.domain.exception.InvalidRefreshTokenException
 import com.plcoding.cardigan.common.domain.exception.RateLimitedException
 import com.plcoding.cardigan.common.domain.exception.ResourceNotFoundException
@@ -126,6 +127,9 @@ class CommonExceptionHandler : ResponseEntityExceptionHandler() {
 
     @ExceptionHandler(InvalidRefreshTokenException::class)
     fun handleInvalidRefreshToken(): ResponseEntity<ProblemDetail> = problem(ErrorCode.INVALID_REFRESH_TOKEN)
+
+    @ExceptionHandler(InvalidExportFileException::class)
+    fun handleInvalidExportFile(ex: InvalidExportFileException): ResponseEntity<ProblemDetail> = TODO()
 
     @ExceptionHandler(RateLimitedException::class)
     fun handleRateLimited(ex: RateLimitedException): ResponseEntity<ProblemDetail> {

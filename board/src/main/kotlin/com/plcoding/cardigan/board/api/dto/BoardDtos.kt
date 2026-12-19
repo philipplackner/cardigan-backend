@@ -1,6 +1,7 @@
 package com.plcoding.cardigan.board.api.dto
 
 import com.plcoding.cardigan.board.api.validation.ValidBoardKey
+import com.plcoding.cardigan.board.domain.model.BOARD_NAME_MAX_LENGTH
 import com.plcoding.cardigan.common.api.validation.PatchRequest
 import com.plcoding.cardigan.common.api.validation.Required
 import com.plcoding.cardigan.common.api.validation.ValidText
@@ -33,7 +34,7 @@ data class BoardListDto(
 
 data class CreateBoardRequest(
     @Required
-    @ValidText(min = 1, max = 100)
+    @ValidText(min = 1, max = BOARD_NAME_MAX_LENGTH)
     val name: String?,
     @Required
     @ValidBoardKey
@@ -41,7 +42,7 @@ data class CreateBoardRequest(
 )
 
 class UpdateBoardRequest : PatchRequest() {
-    @ValidText(min = 1, max = 100)
+    @ValidText(min = 1, max = BOARD_NAME_MAX_LENGTH)
     var name: String? = null
         set(value) {
             field = sent("name", value)

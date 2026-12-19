@@ -3,6 +3,8 @@ package com.plcoding.cardigan.board.domain.model
 import java.time.Instant
 import java.util.UUID
 
+const val BOARD_NAME_MAX_LENGTH = 100
+
 /**
  * A board. [ownerId] is the ID of the user who created it; [key] is uppercase and never changes.
  * [lastCardNumber] is the highest card number ever assigned in the board, 0 before the first card.

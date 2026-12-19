@@ -1,5 +1,6 @@
 package com.plcoding.cardigan.board.api.dto
 
+import com.plcoding.cardigan.board.domain.model.COLUMN_NAME_MAX_LENGTH
 import com.plcoding.cardigan.common.api.validation.PatchRequest
 import com.plcoding.cardigan.common.api.validation.Required
 import com.plcoding.cardigan.common.api.validation.ValidText
@@ -22,12 +23,12 @@ data class ColumnListDto(
 
 data class CreateColumnRequest(
     @Required
-    @ValidText(min = 1, max = 30)
+    @ValidText(min = 1, max = COLUMN_NAME_MAX_LENGTH)
     val name: String?,
 )
 
 class UpdateColumnRequest : PatchRequest() {
-    @ValidText(min = 1, max = 30)
+    @ValidText(min = 1, max = COLUMN_NAME_MAX_LENGTH)
     var name: String? = null
         set(value) {
             field = sent("name", value)
