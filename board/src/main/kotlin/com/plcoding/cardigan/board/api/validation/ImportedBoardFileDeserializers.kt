@@ -36,7 +36,6 @@ internal class ImportedLabelsDeserializer : ValueDeserializer<List<ImportedLabel
 }
 
 internal class ImportedColumnsDeserializer : ValueDeserializer<List<ImportedColumnDto?>>() {
-    // Counted per finished column, so a `cards` field that is sent again doesn't use up the limit twice.
     override fun deserialize(
         p: JsonParser,
         ctxt: DeserializationContext,

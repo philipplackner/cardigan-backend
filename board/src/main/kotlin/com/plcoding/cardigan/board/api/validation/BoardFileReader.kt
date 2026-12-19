@@ -12,6 +12,7 @@ import tools.jackson.databind.cfg.CoercionAction
 import tools.jackson.databind.cfg.CoercionInputShape
 import tools.jackson.databind.type.LogicalType
 import tools.jackson.module.kotlin.jacksonMapperBuilder
+import java.util.BitSet
 
 /** Reads and checks the content of an export file. */
 @Component
@@ -21,7 +22,7 @@ class BoardFileReader {
             .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
             .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            // Reported as a wrong type otherwise. [parse] checks for trailing content itself.
+            // Reported as a wrong type otherwise. [scan] checks for trailing content itself.
             .disable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
             .withCoercionConfig(LogicalType.Textual) { config ->
                 config.setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)
@@ -44,16 +45,24 @@ class BoardFileReader {
     @Suppress("SwallowedException")
     private fun parse(content: ByteArray): ImportedBoardFileDto? =
         try {
-            mapper.createParser(content).use { parser ->
-                if (parser.nextToken() == null) reject(ROOT_PATH, BoardFileRule.NOT_JSON)
-                val file: ImportedBoardFileDto? = mapper.readValue(parser, ImportedBoardFileDto::class.java)
-                if (parser.nextToken() != null) reject(ROOT_PATH, BoardFileRule.NOT_JSON)
-                file
+            // why: read twice, because only the rest of the file shows that a field is sent again. The last
+            // one counts, so a wrong type in an earlier one must not fail the file.
+            val overridden = scan(content)
+            LastFieldsParser(mapper.createParser(content), overridden).use { parser ->
+                mapper.readValue(parser, ImportedBoardFileDto::class.java)
             }
         } catch (e: DatabindException) {
             reject(e.toJsonPath(), BoardFileRule.WRONG_TYPE)
         } catch (e: JacksonException) {
             reject(ROOT_PATH, BoardFileRule.NOT_JSON)
+        }
+
+    private fun scan(content: ByteArray): BitSet =
+        mapper.createParser(content).use { parser ->
+            if (parser.nextToken() == null) reject(ROOT_PATH, BoardFileRule.NOT_JSON)
+            val overridden = parser.findOverriddenFields()
+            if (parser.nextToken() != null) reject(ROOT_PATH, BoardFileRule.NOT_JSON)
+            overridden
         }
 
     // Only declared fields can have a wrong type, so no unknown field name from the file gets in here.

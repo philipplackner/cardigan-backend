@@ -16,7 +16,7 @@ fun sortCombiningMarks(text: String): String {
     val marks = mutableListOf<Int>()
     return buildString(text.length) {
         decomposeClasslessMarks(text).codePoints().forEach { codePoint ->
-            if (UCharacter.getCombiningClass(codePoint) == 0) {
+            if (combiningClass(codePoint) == 0) {
                 flushSorted(marks)
                 appendCodePoint(codePoint)
             } else {
@@ -26,6 +26,11 @@ fun sortCombiningMarks(text: String): String {
         flushSorted(marks)
     }
 }
+
+// why: ICU4J knows newer Unicode versions than the JDK. The JDK's normalizer never reorders around a
+// character it doesn't know, so sorting such a mark would change the normalized text.
+private fun combiningClass(codePoint: Int): Int =
+    if (Character.isDefined(codePoint)) UCharacter.getCombiningClass(codePoint) else 0
 
 // These three have the combining class 0, but decompose into marks that take part in the reordering.
 private fun decomposeClasslessMarks(text: String): String =
@@ -40,7 +45,7 @@ private fun StringBuilder.flushSorted(marks: MutableList<Int>) {
         marks.forEach { appendCodePoint(it) }
     } else {
         marks
-            .groupBy { UCharacter.getCombiningClass(it) }
+            .groupBy { combiningClass(it) }
             .toSortedMap()
             .values
             .forEach { sameClass -> sameClass.forEach { appendCodePoint(it) } }
