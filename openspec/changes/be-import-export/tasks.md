@@ -53,12 +53,12 @@ All packages are below `com.plcoding.cardigan`. "The design" is `design.md`, abo
 
 ## 8. Adversarial pass [S3]
 
-- [ ] 8.1 [adversary] Attack the finished change, above all the file reader, the size limits with and without `Content-Length`, label races, ownership and rollback. Run mutation testing for `board` and `common`.
+- [x] 8.1 [adversary] Attack the finished change, above all the file reader, the size limits with and without `Content-Length`, label races, ownership and rollback. Run mutation testing for `board` and `common`.
 
 ## 9. Integration [S3]
 
-- [ ] 9.1 [plain] Run `openspec validate be-import-export --strict`, `./gradlew build` and `./gradlew konsist`. Verify that all three pass.
-- [ ] 9.2 [plain] On the dev database, import a file with 20,000 cards, 200 columns, 500 labels and 10,000 links, export the board again, and delete it and its labels afterwards. Verify that both requests finish within the 30-second limit and report the measured times to the user. Also start the app with `cardigan.board.export-timeout-seconds=1`, hold `LOCK TABLE board_service.cards IN ACCESS EXCLUSIVE MODE` in another session on dev for 10 seconds, and export a board. Verify that the export fails with 500 while the lock is still held. If it doesn't, add `SET LOCAL statement_timeout` to both transactions as the design's "Time limits" describes.
+- [x] 9.1 [plain] Run `openspec validate be-import-export --strict`, `./gradlew build` and `./gradlew konsist`. Verify that all three pass.
+- [x] 9.2 [plain] On the dev database, import a file with 20,000 cards, 200 columns, 500 labels and 10,000 links, export the board again, and delete it and its labels afterwards. Verify that both requests finish within the 30-second limit and report the measured times to the user. Also start the app with `cardigan.board.export-timeout-seconds=1`, hold `LOCK TABLE board_service.cards IN ACCESS EXCLUSIVE MODE` in another session on dev for 10 seconds, and export a board. Verify that the export fails with 500 while the lock is still held. If it doesn't, add `SET LOCAL statement_timeout` to both transactions as the design's "Time limits" describes.
 
 ## Workflow follow-up
 
