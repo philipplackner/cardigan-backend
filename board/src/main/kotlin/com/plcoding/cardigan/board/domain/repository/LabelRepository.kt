@@ -55,6 +55,14 @@ interface LabelRepository {
     /** Inserts the labels and silently skips those whose name key the owner already uses. */
     fun insertAllUnlessNameUsed(labels: List<Label>)
 
+    /**
+     * Takes back the last [insertAllUnlessNameUsed] of the current transaction, which got [labels].
+     * Requests that wait for one of their names go on.
+     */
+    fun undoInsertAll(labels: List<Label>) {
+        labels.forEach { deleteByIdAndOwnerId(it.id, it.ownerId) }
+    }
+
     /** Returns the number of deleted labels, 0 or 1. */
     fun deleteByIdAndOwnerId(
         id: UUID,

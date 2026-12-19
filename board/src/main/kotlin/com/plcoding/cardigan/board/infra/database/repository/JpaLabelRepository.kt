@@ -80,6 +80,7 @@ class JpaLabelRepository(
     // why: native, because a unique violation in a JPA insert would abort the whole transaction.
     override fun insertAllUnlessNameUsed(labels: List<Label>) {
         if (labels.isEmpty()) return
+        entityManager.createNativeQuery("SAVEPOINT $INSERT_SAVEPOINT").executeUpdate()
         entityManager
             .createNativeQuery(INSERT_UNLESS_NAME_USED)
             .setParameter("ids", labels.map { it.id }.toTypedArray())
@@ -90,6 +91,12 @@ class JpaLabelRepository(
             .setParameter("createdAts", labels.map { it.createdAt }.toTypedArray())
             .setParameter("updatedAts", labels.map { it.updatedAt }.toTypedArray())
             .executeUpdate()
+    }
+
+    // why: a delete would keep others waiting for the names until the transaction ends.
+    override fun undoInsertAll(labels: List<Label>) {
+        if (labels.isEmpty()) return
+        entityManager.createNativeQuery("ROLLBACK TO SAVEPOINT $INSERT_SAVEPOINT").executeUpdate()
     }
 
     override fun deleteByIdAndOwnerId(
@@ -103,6 +110,8 @@ class JpaLabelRepository(
             .any { it.constraintName == LabelEntity.OWNER_NAME_KEY_UNIQUE }
 
     private companion object {
+        const val INSERT_SAVEPOINT = "label_insert"
+
         // Inserts in name key order, so two imports with the same new labels can't deadlock.
         const val INSERT_UNLESS_NAME_USED = """
             INSERT INTO board_service.labels (id, owner_id, name, name_key, color, created_at, updated_at)

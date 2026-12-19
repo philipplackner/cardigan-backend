@@ -84,8 +84,9 @@ class BoardImportService(
         return BoardWithColumns(board, columns, cards)
     }
 
-    // why: looks again after every insert, because another request can create or delete a label with
-    // the same name in between.
+    // why: another request can create a label of the file between the lookup and the insert. Before the
+    // import waits for the lock of that label, it takes its own inserts back. Otherwise a rename of the
+    // label to one of the inserted names would wait for the import while the import waits for it.
     private fun resolveLabels(
         ownerId: UUID,
         imported: List<ImportedLabel>,
@@ -102,7 +103,11 @@ class BoardImportService(
                     .associateBy { it.nameKey }
             val missing = candidates - stored.keys
             if (missing.isEmpty()) return stored
-            labelRepository.insertAllUnlessNameUsed(missing.values.toList())
+            val created = missing.values.toList()
+            labelRepository.insertAllUnlessNameUsed(created)
+            val inserted = labelRepository.findAllByIdsAndOwnerId(created.map { it.id }.toSet(), ownerId)
+            if (inserted.size == created.size) return stored + missing
+            labelRepository.undoInsertAll(created)
         }
     }
 
