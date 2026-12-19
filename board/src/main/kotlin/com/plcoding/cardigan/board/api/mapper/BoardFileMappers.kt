@@ -1,10 +1,69 @@
 package com.plcoding.cardigan.board.api.mapper
 
+import com.plcoding.cardigan.board.api.dto.BoardFileBoardDto
+import com.plcoding.cardigan.board.api.dto.BoardFileCardDto
+import com.plcoding.cardigan.board.api.dto.BoardFileColumnDto
 import com.plcoding.cardigan.board.api.dto.BoardFileDto
+import com.plcoding.cardigan.board.api.dto.BoardFileLabelDto
 import com.plcoding.cardigan.board.domain.model.BoardExport
+import com.plcoding.cardigan.board.domain.model.BoardWithColumns
+import com.plcoding.cardigan.board.domain.model.Card
+import com.plcoding.cardigan.board.domain.model.Label
+import com.plcoding.cardigan.board.domain.model.sortedByName
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+private const val BOARD_FILE_FORMAT = "cardigan.board"
+private const val BOARD_FILE_FORMAT_VERSION = 1
 
 /** The export file, with columns and cards in position order and all label lists sorted by name. */
-fun BoardExport.toBoardFileDto(): BoardFileDto = TODO()
+fun BoardExport.toBoardFileDto(): BoardFileDto =
+    BoardFileDto(
+        format = BOARD_FILE_FORMAT,
+        formatVersion = BOARD_FILE_FORMAT_VERSION,
+        exportedAt = exportedAt,
+        board = content.toBoardFileBoardDto(),
+    )
 
 /** The board key and the UTC date of the export, such as `CRD-2026-11-04.json`. */
-fun BoardExport.toFileName(): String = TODO()
+fun BoardExport.toFileName(): String = "${content.board.key}-${LocalDate.ofInstant(exportedAt, ZoneOffset.UTC)}.json"
+
+private fun BoardWithColumns.toBoardFileBoardDto(): BoardFileBoardDto {
+    val cardsByColumn = cards.groupBy { it.columnId }
+    return BoardFileBoardDto(
+        name = board.name,
+        key = board.key,
+        labels =
+            cards
+                .flatMap { it.labels }
+                .distinctBy { it.id }
+                .sortedByName()
+                .map { it.toBoardFileLabelDto() },
+        columns =
+            columns
+                .sortedBy { it.position }
+                .map { column ->
+                    BoardFileColumnDto(
+                        name = column.name,
+                        cards =
+                            cardsByColumn[column.id]
+                                .orEmpty()
+                                .sortedBy { it.position }
+                                .map { it.toBoardFileCardDto() },
+                    )
+                },
+    )
+}
+
+private fun Label.toBoardFileLabelDto(): BoardFileLabelDto =
+    BoardFileLabelDto(name = name, color = color.toLabelColorDto())
+
+private fun Card.toBoardFileCardDto(): BoardFileCardDto =
+    BoardFileCardDto(
+        number = number,
+        title = title,
+        description = description,
+        labels = labels.sortedByName().map { it.name },
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+    )

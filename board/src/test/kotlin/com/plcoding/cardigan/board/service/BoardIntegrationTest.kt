@@ -165,6 +165,9 @@ abstract class BoardIntegrationTest {
     protected lateinit var labelService: LabelService
 
     @Autowired
+    protected lateinit var exportService: BoardExportService
+
+    @Autowired
     protected lateinit var boardRepository: BoardRepository
 
     @Autowired
@@ -318,7 +321,8 @@ abstract class BoardIntegrationTest {
             check(jdbcTemplate.queryForList(sql, labelId).size == 1) { "No label $labelId" }
         }
 
-    private fun holdLock(lock: () -> Unit): HeldLock {
+    /** Keeps a transaction open on another thread after it ran [lock], until the handle is released. */
+    protected fun holdLock(lock: () -> Unit): HeldLock {
         val locked = CountDownLatch(1)
         val release = CountDownLatch(1)
         val holder =
