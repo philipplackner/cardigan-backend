@@ -33,6 +33,12 @@ interface LabelRepository {
         ownerId: UUID,
     ): List<Label>
 
+    /** The owner's labels with one of the name keys. Takes a shared lock until the transaction ends. */
+    fun lockAllByNameKeysAndOwnerId(
+        nameKeys: Set<String>,
+        ownerId: UUID,
+    ): List<Label> = TODO()
+
     fun existsByOwnerAndNameKey(
         ownerId: UUID,
         nameKey: String,
@@ -45,6 +51,9 @@ interface LabelRepository {
      * label of the owner has the same name key, also when a concurrent request stored it first.
      */
     fun save(label: Label): Label
+
+    /** Inserts the labels and silently skips those whose name key the owner already uses. */
+    fun insertAllUnlessNameUsed(labels: List<Label>): Unit = TODO()
 
     /** Returns the number of deleted labels, 0 or 1. */
     fun deleteByIdAndOwnerId(

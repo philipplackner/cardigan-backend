@@ -5,11 +5,13 @@ import com.plcoding.cardigan.board.api.dto.BoardFileCardDto
 import com.plcoding.cardigan.board.api.dto.BoardFileColumnDto
 import com.plcoding.cardigan.board.api.dto.BoardFileDto
 import com.plcoding.cardigan.board.api.dto.BoardFileLabelDto
+import com.plcoding.cardigan.board.api.dto.ImportBoardRequest
 import com.plcoding.cardigan.board.domain.model.BoardExport
 import com.plcoding.cardigan.board.domain.model.BoardWithColumns
 import com.plcoding.cardigan.board.domain.model.Card
 import com.plcoding.cardigan.board.domain.model.Label
 import com.plcoding.cardigan.board.domain.model.sortedByName
+import jakarta.servlet.http.HttpServletRequest
 import java.time.LocalDate
 import java.time.ZoneOffset
 
@@ -27,6 +29,9 @@ fun BoardExport.toBoardFileDto(): BoardFileDto =
 
 /** The board key and the UTC date of the export, such as `CRD-2026-11-04.json`. */
 fun BoardExport.toFileName(): String = "${content.board.key}-${LocalDate.ofInstant(exportedAt, ZoneOffset.UTC)}.json"
+
+/** The first `file` part and the first `key` part, read as UTF-8. The query string is ignored. */
+fun HttpServletRequest.toImportBoardRequest(): ImportBoardRequest = TODO()
 
 private fun BoardWithColumns.toBoardFileBoardDto(): BoardFileBoardDto {
     val cardsByColumn = cards.groupBy { it.columnId }

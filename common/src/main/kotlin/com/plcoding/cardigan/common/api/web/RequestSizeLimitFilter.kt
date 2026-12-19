@@ -23,11 +23,13 @@ import java.nio.charset.Charset
 /**
  * @property maxRequestBodySize the body limit for every request.
  * @property maxRequestBodySizePerPath higher limits for exact request paths.
+ * @property multipartPaths the exact request paths whose POST requests may have a multipart body.
  */
 @ConfigurationProperties("cardigan.web")
 data class WebProperties(
     val maxRequestBodySize: DataSize,
     val maxRequestBodySizePerPath: Map<String, DataSize> = emptyMap(),
+    val multipartPaths: Set<String> = emptySet(),
 )
 
 /**
