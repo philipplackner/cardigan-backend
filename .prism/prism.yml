@@ -49,7 +49,7 @@ gates:
       files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties"]
       run: ./gradlew coverageDiff
 
-baseBranch: master             # what turn and push compare against
+baseBranch: dev                # what turn and push compare against
 
 harness: claude-code
 
