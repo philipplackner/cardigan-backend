@@ -4,7 +4,7 @@ All packages are below `com.plcoding.cardigan`. "The design" is `design.md`, abo
 
 ## 1. Acceptance tests [S3]
 
-- [ ] 1.1 [acceptance-red] Write A01-A61 from tests.md in `app/src/test/kotlin/com/plcoding/cardigan/`, in the classes tests.md suggests: `BoardExportE2eTest`, `BoardImportE2eTest`, `BoardImportSizeE2eTest`, `BoardImportLoggingE2eTest`, `BoardImportConcurrencyE2eTest` and `BoardFileOpenApiSnapshotTest`. Add the multipart helper to `E2eTest` and make `CardApiE2eTest.awaitWaiting` `protected`.
+- [x] 1.1 [acceptance-red] Write A01-A61 from tests.md in `app/src/test/kotlin/com/plcoding/cardigan/`, in the classes tests.md suggests: `BoardExportE2eTest`, `BoardImportE2eTest`, `BoardImportSizeE2eTest`, `BoardImportLoggingE2eTest`, `BoardImportConcurrencyE2eTest` and `BoardFileOpenApiSnapshotTest`. Add the multipart helper to `E2eTest` and make `CardApiE2eTest.awaitWaiting` `protected`.
 
 ## 2. Board export [S1]
 
@@ -32,21 +32,21 @@ All packages are below `com.plcoding.cardigan`. "The design" is `design.md`, abo
 ## 5. Upload parsing [S3]
 
 - [x] 5.1 [scaffold] Add `PathMultipartResolver` with a stub `isMultipart`, and `WebProperties.multipartPaths`. Don't register the resolver and don't change `application.yaml` yet. Verify with `./gradlew build` passing.
-- [ ] 5.2 [red] Write C02-C04 and C49 from tests.md in `:common`, C05 in `:app`, and C06 in `RequestSizeLimitE2eTest` in place of the test that pins the missing resolver.
-- [ ] 5.3 [green] Implement `PathMultipartResolver` and register it as `multipartResolver`. Let `RequestSizeLimitFilter` claim the container's input stream on every path that isn't in `cardigan.web.multipart-paths`. Map `MultipartException` to `MALFORMED_REQUEST` in `CommonExceptionHandler`, keeping 413 for size errors. Let `CardiganOpenApiCustomizer` treat classes documented in `@Operation(requestBody = ...)` as request DTOs. Verify with C02, C03, C04 and C49 passing.
-- [ ] 5.4 [green] Set every remaining value of the design's "Configuration" table in `application.yaml`, and replace the comment about disabled multipart parsing with the reason for the path limit. Verify with C05, C06 and the rest of `RequestSizeLimitE2eTest` passing.
+- [x] 5.2 [red] Write C02-C04 and C49 from tests.md in `:common`, C05 in `:app`, and C06 in `RequestSizeLimitE2eTest` in place of the test that pins the missing resolver.
+- [x] 5.3 [green] Implement `PathMultipartResolver` and register it as `multipartResolver`. Let `RequestSizeLimitFilter` claim the container's input stream on every path that isn't in `cardigan.web.multipart-paths`. Map `MultipartException` to `MALFORMED_REQUEST` in `CommonExceptionHandler`, keeping 413 for size errors. Let `CardiganOpenApiCustomizer` treat classes documented in `@Operation(requestBody = ...)` as request DTOs. Verify with C02, C03, C04 and C49 passing.
+- [x] 5.4 [green] Set every remaining value of the design's "Configuration" table in `application.yaml`, and replace the comment about disabled multipart parsing with the reason for the path limit. Verify with C05, C06 and the rest of `RequestSizeLimitE2eTest` passing.
 
 ## 6. Import storage and service [S3]
 
 - [x] 6.1 [scaffold] Add `limitLockWaits()` to `BoardRepository`, `insertAll` to `ColumnRepository` and `CardRepository`, and `lockAllByNameKeysAndOwnerId` and `insertAllUnlessNameUsed` to `LabelRepository`, each with a temporary `TODO()` default body. Add `BoardImportService` with a stub body. Verify with `./gradlew build` passing.
-- [ ] 6.2 [red] Write C28-C32 and C34-C43, C46 and C51 from tests.md in `:board`, in `infra/database/repository` and `service`. Add the new methods to the four fakes, make `TickingClock` `internal`, and extend `BoardIntegrationTest` with the import service, the hooks of the failing adapters, the label adapter and the lock holder that tests.md lists.
+- [x] 6.2 [red] Write C28-C32 and C34-C43, C46 and C51 from tests.md in `:board`, in `infra/database/repository` and `service`. Add the new methods to the four fakes, make `TickingClock` `internal`, and extend `BoardIntegrationTest` with the import service, the hooks of the failing adapters, the label adapter and the lock holder that tests.md lists.
 - [ ] 6.3 [green] Implement the five repository methods in the JPA adapters: the shared lock in ID order, the native `unnest` insert in name key order, and batches that flush and clear every 1,000 cards. Remove the default bodies from the interfaces. Verify with C34-C37 passing.
 - [ ] 6.4 [green] Implement `BoardImportService.importBoard` in the order of the design's "Storing an import", with the time limit from `cardigan.board.import-timeout-seconds`. Verify with all tests of 6.2 passing and no `TODO()` left in the repository interfaces.
 
 ## 7. Import endpoint [S3]
 
 - [x] 7.1 [scaffold] Add `ImportBoardRequest` and `toImportBoardRequest()` with a stub body, and `importBoard` in `BoardFileController` with a stub body, consuming only `multipart/form-data`, with its documented request body and `@ApiErrors`. Regenerate the snapshot. Verify with `./gradlew build` passing.
-- [ ] 7.2 [red] Write C26 and C27 from tests.md in `:board`, in `api/mapper` and `api/validation`.
+- [x] 7.2 [red] Write C26 and C27 from tests.md in `:board`, in `api/mapper` and `api/validation`.
 - [ ] 7.3 [green] Implement `toImportBoardRequest()` and `importBoard`: read the parts, validate them, read the file, store it, return 201 with the full board. Verify with the tests of 7.2 passing.
 - [ ] 7.4 [acceptance-green] Regenerate the snapshot with `./gradlew :app:updateOpenApiSnapshot` and make the acceptance tests of 1.1 pass. Verify with `./gradlew :app:test` passing and a snapshot diff against `dev` that only adds operations and schemas and has no schema of the file's content.
 - [ ] 7.5 [plain] Update `AGENTS.md`: the import endpoint in "Current state", and the rule that multipart is parsed only for the paths in `cardigan.web.multipart-paths`, which also need a size limit of their own. Verify that the text matches the code.

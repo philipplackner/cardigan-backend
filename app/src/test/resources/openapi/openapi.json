@@ -312,14 +312,13 @@
         "properties" : {
           "file" : {
             "format" : "binary",
-            "nullable" : true,
             "type" : "string"
           },
           "key" : {
-            "nullable" : true,
             "type" : "string"
           }
         },
+        "required" : [ "file" ],
         "type" : "object"
       },
       "LabelDto" : {
