@@ -177,6 +177,7 @@ class BoardImportServiceTest {
         val expectedCounter: Int,
     ) {
         OVER_TWO_COLUMNS(109),
+        HIGHEST_BETWEEN_OTHERS(109),
         COLUMN_WITHOUT_CARDS(0),
         NO_COLUMNS(0),
     }
@@ -185,9 +186,15 @@ class BoardImportServiceTest {
     @ParameterizedTest
     @EnumSource
     fun `the board's counter is the highest number in the file`(numbers: Numbers) {
+        val highestBetweenOthers =
+            listOf(
+                ImportedColumn("To do", listOf(importedCard(3), importedCard(7))),
+                ImportedColumn("Done", listOf(importedCard(5), importedCard(109), importedCard(4))),
+            )
         val file =
             when (numbers) {
                 Numbers.OVER_TWO_COLUMNS -> importFile()
+                Numbers.HIGHEST_BETWEEN_OTHERS -> importFile(columns = highestBetweenOthers)
                 Numbers.COLUMN_WITHOUT_CARDS -> importFile(columns = listOf(ImportedColumn("To do", emptyList())))
                 Numbers.NO_COLUMNS -> importFile(columns = emptyList())
             }
