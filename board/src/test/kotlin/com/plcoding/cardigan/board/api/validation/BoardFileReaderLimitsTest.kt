@@ -2,6 +2,11 @@ package com.plcoding.cardigan.board.api.validation
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import com.plcoding.cardigan.common.BOARD_FILE
+import com.plcoding.cardigan.common.columnJson
+import com.plcoding.cardigan.common.fileWith
+import com.plcoding.cardigan.common.jsonArray
+import com.plcoding.cardigan.common.labelJson
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -88,9 +93,12 @@ class BoardFileReaderLimitsTest {
     // tests.md: be-import-export C50
     @Test
     fun `wrong type after 20,001 cards is not looked at`() {
-        val file = fileWith("board.columns" to jsonArray(listOf(columnJson("A", cards(20_001) + "5"))))
+        val oneColumn = listOf(columnJson("A", cards(20_001) + "5"))
+        val twoColumns =
+            listOf(columnJson("A", cards(20_000)), columnJson("B", cards(1, firstNumber = 20_001) + "5"))
 
-        reader.assertRejected(file, "board.columns", "TOO_MANY_CARDS")
+        reader.assertRejected(fileWith("board.columns" to jsonArray(oneColumn)), "board.columns", "TOO_MANY_CARDS")
+        reader.assertRejected(fileWith("board.columns" to jsonArray(twoColumns)), "board.columns", "TOO_MANY_CARDS")
     }
 
     // tests.md: be-import-export C50

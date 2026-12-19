@@ -10,7 +10,12 @@ import com.plcoding.cardigan.board.domain.model.ImportedCard
 import com.plcoding.cardigan.board.domain.model.ImportedColumn
 import com.plcoding.cardigan.board.domain.model.ImportedLabel
 import com.plcoding.cardigan.board.domain.model.LabelColor
+import com.plcoding.cardigan.common.columnJson
 import com.plcoding.cardigan.common.domain.exception.InvalidExportFileException
+import com.plcoding.cardigan.common.fileWith
+import com.plcoding.cardigan.common.fileWithout
+import com.plcoding.cardigan.common.jsonArray
+import com.plcoding.cardigan.common.labelJson
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments

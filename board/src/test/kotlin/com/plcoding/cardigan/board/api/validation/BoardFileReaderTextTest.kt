@@ -7,6 +7,8 @@ import com.plcoding.cardigan.board.domain.model.checkBoardKey
 import com.plcoding.cardigan.board.domain.model.normalizeBoardKey
 import com.plcoding.cardigan.common.domain.exception.FieldErrorCode
 import com.plcoding.cardigan.common.domain.text.normalizeText
+import com.plcoding.cardigan.common.fileWith
+import com.plcoding.cardigan.common.labelJson
 import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.function.Executable
