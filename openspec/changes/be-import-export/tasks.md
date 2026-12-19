@@ -8,8 +8,8 @@ All packages are below `com.plcoding.cardigan`. "The design" is `design.md`, abo
 
 ## 2. Board export [S1]
 
-- [ ] 2.1 [plain] Commit the change folder `openspec/changes/be-import-export` as the first commit of the branch. Verify with `openspec validate be-import-export --strict`.
-- [ ] 2.2 [scaffold] Add `BoardExport` in `domain/model/BoardFile.kt`, the `BoardFile...Dto` classes, `toBoardFileDto()` and `toFileName()` in `api/mapper/BoardFileMappers.kt`, and `BoardExportService`, with stub bodies. Add `BoardFileController` with `exportBoard` (stub body, tag `Boards`, `@ApiErrors`, the 200 response documented as a binary string). Regenerate the snapshot with `./gradlew :app:updateOpenApiSnapshot`. Verify with `./gradlew build` passing and a snapshot diff that only adds `exportBoard` and no schema.
+- [x] 2.1 [plain] Commit the change folder `openspec/changes/be-import-export` as the first commit of the branch. Verify with `openspec validate be-import-export --strict`.
+- [x] 2.2 [scaffold] Add `BoardExport` in `domain/model/BoardFile.kt`, the `BoardFile...Dto` classes, `toBoardFileDto()` and `toFileName()` in `api/mapper/BoardFileMappers.kt`, and `BoardExportService`, with stub bodies. Add `BoardFileController` with `exportBoard` (stub body, tag `Boards`, `@ApiErrors`, the 200 response documented as a binary string). Regenerate the snapshot with `./gradlew :app:updateOpenApiSnapshot`. Verify with `./gradlew build` passing and a snapshot diff that only adds `exportBoard` and no schema.
 - [ ] 2.3 [red] Write C24, C25, C33, C44 and C45 from tests.md in `:board`, in `api/mapper` and `service`. Give `BoardIntegrationTest` the `BoardExportService`.
 - [ ] 2.4 [green] Implement `BoardExportService.export` with its own read-only `REPEATABLE_READ` transaction and the time limit from `cardigan.board.export-timeout-seconds`, and set that value in `application.yaml`. Implement the two mappers. Verify with the tests of 2.3 passing.
 - [ ] 2.5 [green] Implement `BoardFileController.exportBoard` with the `Content-Disposition` header. Verify with `./gradlew build` passing. The acceptance tests in 7.4 check its behavior.
