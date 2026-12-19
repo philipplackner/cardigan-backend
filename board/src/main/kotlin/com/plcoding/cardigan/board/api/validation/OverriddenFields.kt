@@ -7,8 +7,6 @@ import com.plcoding.cardigan.board.api.dto.ImportedColumnDto
 import com.plcoding.cardigan.board.api.dto.ImportedLabelDto
 import tools.jackson.core.JsonParser
 import tools.jackson.core.JsonToken
-import tools.jackson.core.SerializableString
-import tools.jackson.core.sym.PropertyNameMatcher
 import tools.jackson.core.util.JsonParserDelegate
 import java.util.BitSet
 
@@ -74,8 +72,9 @@ internal fun JsonParser.findOverriddenFields(): BitSet {
 }
 
 /**
- * Leaves out the [overridden] fields with their values, so nothing in them is bound or checked. Every
- * method that moves on goes through [nextToken], because it has to count the field names.
+ * Leaves out the [overridden] fields with their values, so nothing in them is bound or checked. Only
+ * [nextToken] and [skipChildren] count the field names. Binding the import DTOs uses no other method
+ * that moves on, such as `nextName`.
  */
 internal class LastFieldsParser(
     delegate: JsonParser,
@@ -115,23 +114,5 @@ internal class LastFieldsParser(
             if (token.isStructEnd) depth--
         }
         return this
-    }
-
-    override fun nextValue(): JsonToken? {
-        val token = nextToken()
-        return if (token == JsonToken.PROPERTY_NAME) nextToken() else token
-    }
-
-    override fun nextName(): String? = if (nextToken() == JsonToken.PROPERTY_NAME) currentName() else null
-
-    override fun nextName(str: SerializableString): Boolean = nextName() == str.value
-
-    override fun nextNameMatch(matcher: PropertyNameMatcher): Int {
-        val name = nextName()
-        return when {
-            name != null -> matcher.matchName(name)
-            currentToken() == JsonToken.END_OBJECT -> PropertyNameMatcher.MATCH_END_OBJECT
-            else -> PropertyNameMatcher.MATCH_ODD_TOKEN
-        }
     }
 }
