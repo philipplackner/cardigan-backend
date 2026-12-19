@@ -63,7 +63,8 @@ class BoardFileMappersTest {
         val emoji = label("\ud83d\ude00", LabelColor.PINK)
         val fullwidth = label("\uff5a", LabelColor.TEAL)
         val todo = column("To do", 0)
-        val done = column("Done", 1)
+        val empty = column("Empty", 1)
+        val done = column("Done", 2)
         val cards =
             listOf(
                 card(done, 1, 1, emoji),
@@ -73,7 +74,7 @@ class BoardFileMappersTest {
                 card(todo, 5, 1, apple),
             )
 
-        val file = BoardExport(BoardWithColumns(board, listOf(todo, done), cards), created).toBoardFileDto()
+        val file = BoardExport(BoardWithColumns(board, listOf(done, todo, empty), cards), created).toBoardFileDto()
 
         assertThat(file.board.labels).containsExactly(
             BoardFileLabelDto("apple", LabelColorDto.GREEN),
@@ -85,7 +86,7 @@ class BoardFileMappersTest {
         val columns = file.board.columns
         val numbersByColumn = columns.map { column -> column.name to column.cards.map { it.number } }
         assertThat(numbersByColumn)
-            .containsExactly("To do" to listOf(4, 5, 2), "Done" to listOf(3, 1))
+            .containsExactly("To do" to listOf(4, 5, 2), "Empty" to emptyList<Int>(), "Done" to listOf(3, 1))
     }
 
     // tests.md: be-import-export C25
