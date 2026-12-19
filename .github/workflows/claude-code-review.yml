@@ -1,0 +1,37 @@
+name: Claude Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+jobs:
+  claude-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Run Claude Code Review
+        id: claude-review
+        uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # The action ends at the first result, so sub-agents must run in the foreground or the review never posts.
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: '/review ${{ github.event.pull_request.number }} --comment'
+          # The PRISM hooks need a full local checkout and only gate code changes, which a review doesn't make.
+          claude_args: >-
+            --settings '{"disableAllHooks": true}'
+            --allowedTools
+            "Read,Write,Grep,Glob,Agent,Task,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh api repos/*/pulls/*/reviews:*),Bash(git rev-parse:*),Bash(git fetch:*),Bash(git worktree:*),Bash(git diff:*),Bash(git show:*),Bash(git log:*),Bash(git ls-files:*),Bash(git blame:*),Bash(mktemp:*),Bash(rm -rf /tmp/*)"
