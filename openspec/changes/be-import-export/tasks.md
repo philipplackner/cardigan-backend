@@ -26,8 +26,8 @@ All packages are below `com.plcoding.cardigan`. "The design" is `design.md`, abo
 
 - [x] 4.1 [scaffold] Add `BoardImport`, `ImportedLabel`, `ImportedColumn` and `ImportedCard` to `BoardFile.kt`, and `BoardFileReader` in `api/validation` with a stub body. Move the text length limits of the request DTOs into constants next to the domain models and use them in the DTOs. Verify with `./gradlew build` passing and `openapi.json` unchanged.
 - [x] 4.2 [red] Write C07-C23, C47, C48 and C50 from tests.md in `:board` `api/validation` as `BoardFileReader...Test` classes.
-- [ ] 4.3 [green] Implement the parsing step: the strict `JsonMapper`, the internal DTO classes in `api/dto/ImportedBoardFileDtos.kt`, the cap on entries past the item limits, and the mapping of every parser exception to a path and one of the rules `NOT_JSON`, `WRONG_TYPE` and `REQUIRED`. Verify with C09, C10, C11, C22, C23 and C47 passing as far as they don't need 4.4.
-- [ ] 4.4 [green] Implement the checking step in the order of the design's "Reading the file", with the sort of combining marks in `domain/text`, also used by `normalizeBoardKey`. Verify with all tests of 4.2 and `./gradlew konsist` passing.
+- [x] 4.3 [green] Implement the parsing step: the strict `JsonMapper`, the internal DTO classes in `api/dto/ImportedBoardFileDtos.kt`, the cap on entries past the item limits, and the mapping of every parser exception to a path and one of the rules `NOT_JSON`, `WRONG_TYPE` and `REQUIRED`. Verify with C09, C10, C11, C22, C23 and C47 passing as far as they don't need 4.4.
+- [x] 4.4 [green] Implement the checking step in the order of the design's "Reading the file", with the sort of combining marks in `domain/text`, also used by `normalizeBoardKey`. Verify with all tests of 4.2 and `./gradlew konsist` passing.
 
 ## 5. Upload parsing [S3]
 
