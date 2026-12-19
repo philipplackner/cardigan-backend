@@ -129,7 +129,10 @@ class CommonExceptionHandler : ResponseEntityExceptionHandler() {
     fun handleInvalidRefreshToken(): ResponseEntity<ProblemDetail> = problem(ErrorCode.INVALID_REFRESH_TOKEN)
 
     @ExceptionHandler(InvalidExportFileException::class)
-    fun handleInvalidExportFile(ex: InvalidExportFileException): ResponseEntity<ProblemDetail> = TODO()
+    fun handleInvalidExportFile(ex: InvalidExportFileException): ResponseEntity<ProblemDetail> {
+        log.info("Rejected an export file: {} at {}", ex.rule, ex.path)
+        return problem(ErrorCode.INVALID_EXPORT_FILE)
+    }
 
     @ExceptionHandler(RateLimitedException::class)
     fun handleRateLimited(ex: RateLimitedException): ResponseEntity<ProblemDetail> {
