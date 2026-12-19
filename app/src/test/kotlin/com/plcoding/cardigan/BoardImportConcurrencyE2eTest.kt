@@ -8,7 +8,12 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNotEqualTo
+import com.plcoding.cardigan.common.BOARD_FILE
+import com.plcoding.cardigan.common.columnJson
 import com.plcoding.cardigan.common.domain.exception.ErrorCode
+import com.plcoding.cardigan.common.fileWith
+import com.plcoding.cardigan.common.jsonArray
+import com.plcoding.cardigan.common.labelJson
 import org.junit.jupiter.api.RepeatedTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest

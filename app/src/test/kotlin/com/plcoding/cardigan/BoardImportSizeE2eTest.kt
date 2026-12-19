@@ -3,6 +3,7 @@ package com.plcoding.cardigan
 import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import com.plcoding.cardigan.common.BOARD_FILE
 import com.plcoding.cardigan.common.domain.exception.ErrorCode
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith

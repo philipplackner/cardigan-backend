@@ -6,6 +6,7 @@ import assertk.assertions.doesNotContain
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import com.plcoding.cardigan.common.domain.exception.ErrorCode
+import com.plcoding.cardigan.common.fileWith
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.boot.test.system.CapturedOutput

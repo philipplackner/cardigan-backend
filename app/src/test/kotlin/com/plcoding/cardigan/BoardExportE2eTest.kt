@@ -5,6 +5,7 @@ import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
 import assertk.assertions.isNull
+import com.plcoding.cardigan.common.BOARD_FILE
 import com.plcoding.cardigan.common.domain.exception.ErrorCode
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
