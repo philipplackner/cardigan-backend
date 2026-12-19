@@ -3,8 +3,12 @@ package com.plcoding.cardigan.board.api.controller
 import com.plcoding.cardigan.board.api.dto.BoardDto
 import com.plcoding.cardigan.board.api.dto.BoardFileDto
 import com.plcoding.cardigan.board.api.dto.ImportBoardRequest
+import com.plcoding.cardigan.board.api.mapper.toBoardDto
 import com.plcoding.cardigan.board.api.mapper.toBoardFileDto
+import com.plcoding.cardigan.board.api.mapper.toBoardKey
+import com.plcoding.cardigan.board.api.mapper.toFileContent
 import com.plcoding.cardigan.board.api.mapper.toFileName
+import com.plcoding.cardigan.board.api.mapper.toImportBoardRequest
 import com.plcoding.cardigan.board.api.validation.BoardFileReader
 import com.plcoding.cardigan.board.service.BoardExportService
 import com.plcoding.cardigan.board.service.BoardImportService
@@ -89,5 +93,10 @@ class BoardFileController(
     @ApiErrors(StatusCodes.BAD_REQUEST, ErrorCode.VALIDATION_FAILED)
     @ApiErrors(StatusCodes.CONFLICT, ErrorCode.CONFLICT)
     @ApiErrors(StatusCodes.UNPROCESSABLE_CONTENT, ErrorCode.INVALID_EXPORT_FILE)
-    fun importBoard(request: HttpServletRequest): BoardDto = TODO()
+    fun importBoard(request: HttpServletRequest): BoardDto {
+        val upload = request.toImportBoardRequest()
+        requestValidator.validate(upload)
+        val file = boardFileReader.read(upload.toFileContent(), upload.toBoardKey())
+        return importService.importBoard(requestUserId, file).toBoardDto()
+    }
 }

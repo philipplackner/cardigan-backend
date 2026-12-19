@@ -47,9 +47,9 @@ All packages are below `com.plcoding.cardigan`. "The design" is `design.md`, abo
 
 - [x] 7.1 [scaffold] Add `ImportBoardRequest` and `toImportBoardRequest()` with a stub body, and `importBoard` in `BoardFileController` with a stub body, consuming only `multipart/form-data`, with its documented request body and `@ApiErrors`. Regenerate the snapshot. Verify with `./gradlew build` passing.
 - [x] 7.2 [red] Write C26 and C27 from tests.md in `:board`, in `api/mapper` and `api/validation`.
-- [ ] 7.3 [green] Implement `toImportBoardRequest()` and `importBoard`: read the parts, validate them, read the file, store it, return 201 with the full board. Verify with the tests of 7.2 passing.
-- [ ] 7.4 [acceptance-green] Regenerate the snapshot with `./gradlew :app:updateOpenApiSnapshot` and make the acceptance tests of 1.1 pass. Verify with `./gradlew :app:test` passing and a snapshot diff against `dev` that only adds operations and schemas and has no schema of the file's content.
-- [ ] 7.5 [plain] Update `AGENTS.md`: the import endpoint in "Current state", and the rule that multipart is parsed only for the paths in `cardigan.web.multipart-paths`, which also need a size limit of their own. Verify that the text matches the code.
+- [x] 7.3 [green] Implement `toImportBoardRequest()` and `importBoard`: read the parts, validate them, read the file, store it, return 201 with the full board. Verify with the tests of 7.2 passing.
+- [x] 7.4 [acceptance-green] Regenerate the snapshot with `./gradlew :app:updateOpenApiSnapshot` and make the acceptance tests of 1.1 pass. Verify with `./gradlew :app:test` passing and a snapshot diff against `dev` that only adds operations and schemas and has no schema of the file's content.
+- [x] 7.5 [plain] Update `AGENTS.md`: the import endpoint in "Current state", and the rule that multipart is parsed only for the paths in `cardigan.web.multipart-paths`, which also need a size limit of their own. Verify that the text matches the code.
 
 ## 8. Adversarial pass [S3]
 

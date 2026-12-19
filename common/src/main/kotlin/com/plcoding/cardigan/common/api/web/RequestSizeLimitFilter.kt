@@ -8,6 +8,7 @@ import jakarta.servlet.ServletInputStream
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletRequestWrapper
 import jakarta.servlet.http.HttpServletResponse
+import jakarta.servlet.http.Part
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties
 import org.springframework.boot.web.servlet.FilterRegistrationBean
@@ -20,6 +21,7 @@ import java.io.BufferedReader
 import java.io.IOException
 import java.io.InputStreamReader
 import java.nio.charset.Charset
+import java.util.function.LongSupplier
 
 /**
  * @property maxRequestBodySize the body limit for every request.
@@ -42,7 +44,8 @@ class PayloadTooLargeException : IOException("Request body exceeds the size limi
 /**
  * Enforces the body size limit. A `Content-Length` above the limit is answered with 413 at once.
  * Otherwise the body is counted while it's read, which also covers chunked bodies. Only on a
- * multipart path can the container parse the body itself, with its own limits.
+ * multipart path can the container parse the body itself. What its parser leaves unread is read and
+ * counted afterwards.
  */
 class RequestSizeLimitFilter(
     private val properties: WebProperties,
@@ -76,6 +79,19 @@ class RequestSizeLimitFilter(
             val encoding = characterEncoding
             val charset = if (encoding == null) Charsets.UTF_8 else Charset.forName(encoding)
             return BufferedReader(InputStreamReader(stream, charset))
+        }
+
+        // why: Tomcat's parser stops at the closing boundary, so its own limit misses bytes after it.
+        override fun getParts(): Collection<Part> {
+            val parts = super.getParts()
+            val bytesRead = getAttribute(BodyBytesReadValve.ATTRIBUTE) as? LongSupplier ?: return parts
+            val unread = request.inputStream
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            do {
+                val n = unread.read(buffer)
+                if (bytesRead.asLong > limit) throw PayloadTooLargeException()
+            } while (n != -1)
+            return parts
         }
     }
 

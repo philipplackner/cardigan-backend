@@ -31,6 +31,7 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.client.RestTestClient
 import tools.jackson.databind.json.JsonMapper
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -207,6 +208,42 @@ abstract class E2eTest {
         return HttpResult(response.statusCode(), responseHeaders, response.body())
     }
 
+    /**
+     * A multipart body with [parts], byte by byte as a client sends it. Send it with [raw] and the
+     * content type [MULTIPART_FORM_DATA].
+     */
+    protected fun multipartBody(parts: List<BodyPart>): ByteArray {
+        val body = ByteArrayOutputStream()
+        parts.forEach { part ->
+            val fileName =
+                part.fileName
+                    ?.let { "; filename=\"$it\"" }
+                    .orEmpty()
+            val contentType =
+                part.contentType
+                    ?.let { "Content-Type: $it\r\n" }
+                    .orEmpty()
+            body.writeBytes("--$BOUNDARY\r\n".toByteArray())
+            body.writeBytes(
+                "Content-Disposition: form-data; name=\"${part.name}\"$fileName\r\n$contentType\r\n".toByteArray(),
+            )
+            body.writeBytes(part.content)
+            body.writeBytes("\r\n".toByteArray())
+        }
+        body.writeBytes("--$BOUNDARY--\r\n".toByteArray())
+        return body.toByteArray()
+    }
+
+    /** One part of a [multipartBody]. A [fileName] or [contentType] that is null is left out of its headers. */
+    class BodyPart(
+        val name: String,
+        val content: ByteArray,
+        val fileName: String? = null,
+        val contentType: String? = null,
+    ) {
+        constructor(name: String, content: String) : this(name, content.toByteArray())
+    }
+
     data class SignedInUser(
         val user: User,
         val token: String,
@@ -215,6 +252,8 @@ abstract class E2eTest {
     companion object {
         val START: Instant = Instant.parse("2026-11-15T09:15:30.123Z")
         const val SIGN_IN_PASSWORD = "Correct horse 7"
+        const val BOUNDARY = "cardiganTestBoundary"
+        const val MULTIPART_FORM_DATA = "multipart/form-data; boundary=$BOUNDARY"
 
         private val jsonMapper: JsonMapper = JsonMapper.builder().build()
     }

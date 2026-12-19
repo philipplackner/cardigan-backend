@@ -286,7 +286,8 @@ abstract class CardApiE2eTest : BoardApiE2eTest() {
         return firstResponse.result() to secondResponse.result()
     }
 
-    private fun awaitWaiting(vararg requests: Future<HttpResult>) {
+    /** Returns once as many database sessions as there are [requests] wait for a lock. */
+    protected fun awaitWaiting(vararg requests: Future<HttpResult>) {
         await().atMost(Duration.ofSeconds(3)).pollInterval(Duration.ofMillis(20)).until {
             requests.any { it.isDone } || sessionsWaitingForALock() >= requests.size
         }
