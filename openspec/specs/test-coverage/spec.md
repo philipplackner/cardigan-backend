@@ -123,11 +123,11 @@ The reports SHALL exclude the application main class and its top-level `main` fu
 - **THEN** the next report excludes it with no change to the coverage setup
 
 ### Requirement: Diff coverage shows coverage of changed lines
-`./gradlew coverageDiff` SHALL generate the XML report for the same module selection as `coverageReport` and then report coverage of only the lines changed since the merge base of `HEAD` and a base ref, plus uncommitted and untracked changes. The base ref SHALL be `origin/master` unless `-Pcoverage.compareBranch=<ref>` is given. Committed, staged, unstaged and untracked changes SHALL count. Changed lines in modules outside the selection SHALL NOT be reported.
+`./gradlew coverageDiff` SHALL generate the XML report for the same module selection as `coverageReport` and then report coverage of only the lines changed since the merge base of `HEAD` and a base ref, plus uncommitted and untracked changes. The base ref SHALL be `origin/dev` unless `-Pcoverage.compareBranch=<ref>` is given. Committed, staged, unstaged and untracked changes SHALL count. Changed lines in modules outside the selection SHALL NOT be reported.
 
-#### Scenario: Branch compared with origin/master
+#### Scenario: Branch compared with origin/dev
 - **WHEN** `./gradlew coverageDiff` runs on a branch with committed changes to `:board` code
-- **THEN** the terminal shows coverage of the changed `:board` lines relative to `origin/master`
+- **THEN** the terminal shows coverage of the changed `:board` lines relative to `origin/dev`
 
 #### Scenario: Other base ref
 - **WHEN** `./gradlew coverageDiff -Pcoverage.compareBranch=HEAD~3` runs
@@ -150,11 +150,11 @@ The reports SHALL exclude the application main class and its top-level `main` fu
 - **THEN** the command fails with a message naming the ref
 
 ### Requirement: Diff coverage uses the local base ref without fetching
-`coverageDiff` SHALL NOT run `git fetch`. It SHALL use the base ref as it exists locally, so a stale `origin/master` needs a `git fetch` first.
+`coverageDiff` SHALL NOT run `git fetch`. It SHALL use the base ref as it exists locally, so a stale `origin/dev` needs a `git fetch` first.
 
-#### Scenario: Stale origin/master
-- **WHEN** the local `origin/master` is behind the remote and `./gradlew coverageDiff` runs
-- **THEN** no fetch happens, and changed lines are computed against the merge base with the local `origin/master`
+#### Scenario: Stale origin/dev
+- **WHEN** the local `origin/dev` is behind the remote and `./gradlew coverageDiff` runs
+- **THEN** no fetch happens, and changed lines are computed against the merge base with the local `origin/dev`
 
 ### Requirement: Diff coverage writes a terminal and an HTML report and never fails on coverage
 `coverageDiff` SHALL print its result to the terminal and write an HTML report to `build/reports/diff-coverage/index.html` in the root project. It SHALL NOT fail because of the coverage of the changed lines, and the threshold properties SHALL NOT apply to it.

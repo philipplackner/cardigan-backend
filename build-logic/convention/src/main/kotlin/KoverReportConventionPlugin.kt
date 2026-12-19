@@ -90,12 +90,12 @@ class KoverReportConventionPlugin : Plugin<Project> {
         tasks.register<CoverageDiffTask>("coverageDiff") {
             group = "verification"
             description = "Shows coverage of the lines changed since the merge base with a base ref. " +
-                "Options: -P$MODULES_PROPERTY, -P$COMPARE_BRANCH_PROPERTY (default origin/master)."
+                "Options: -P$MODULES_PROPERTY, -P$COMPARE_BRANCH_PROPERTY (default origin/dev)."
             dependsOn("koverXmlReport")
             this.xmlReport.set(xmlReport)
             this.htmlReport.set(layout.buildDirectory.file("reports/diff-coverage/index.html"))
             repositoryRoot.set(layout.projectDirectory)
-            compareBranch.set(providers.gradleProperty(COMPARE_BRANCH_PROPERTY).orElse("origin/master"))
+            compareBranch.set(providers.gradleProperty(COMPARE_BRANCH_PROPERTY).orElse("origin/dev"))
             diffCoverVersion.set(libs.version("diff-cover"))
             excludeNewer.set(libs.version("diff-cover-exclude-newer"))
         }
