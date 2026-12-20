@@ -55,7 +55,7 @@ Errors produced before a request reaches an endpoint SHALL use the same content 
 - **THEN** the response is 404 `ROUTE_NOT_FOUND`, because HEAD and OPTIONS count as wrong methods unless an endpoint declares them
 
 #### Scenario: Oversized body with Content-Length
-- **WHEN** an authenticated client sends a body with `Content-Length` 307200 to any `/api/v1` path
+- **WHEN** an authenticated client sends a body with `Content-Length` 307200 to any `/api/v1` path other than `/api/v1/boards/import`, which has its own limit (`board-import-export`, "Import request size")
 - **THEN** the response is 413 `PAYLOAD_TOO_LARGE` with content type `application/problem+json` and exactly the fields `type`, `title`, `status`, `detail`, `code` and an empty `fieldErrors`
 
 #### Scenario: Oversized chunked JSON body
