@@ -3,7 +3,6 @@ package com.plcoding.cardigan
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.containsExactlyInAnyOrder
-import assertk.assertions.doesNotContain
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -101,24 +100,22 @@ class BoardImportConcurrencyE2eTest : BoardFileApiE2eTest() {
 
     // tests.md: be-import-export A48
     @Test
-    fun `a label delete waits for the import that uses the label`() {
+    fun `an import whose label is deleted meanwhile fails and stores nothing`() {
         val bug = createLabel("Bug")
 
         val (import, delete) =
             insertBoardInOpenTransaction().use { transaction ->
                 val import = start { importFile(BOARD_FILE) }
                 awaitWaiting(import)
-                val delete = start { deleteLabel(bug.id) }
-                awaitWaiting(import, delete)
+                val delete = deleteLabel(bug.id)
                 transaction.rollback()
-                import.result() to delete.result()
+                import.result() to delete
             }
 
-        val board = import.imported()
         assertThat(delete.status).isEqualTo(204)
-        val labelsOfCards = getBoard(token, board.id).allCards().flatMap { it.labels.names() }
-        assertThat(labelsOfCards).doesNotContain("Bug")
-        assertThat(listLabels().names()).doesNotContain("Bug")
+        import.assertProblem(ErrorCode.INTERNAL_ERROR)
+        assertThat(listLabels()).isEmpty()
+        assertThat(listBoards(token)).isEmpty()
     }
 
     // tests.md: be-import-export A49

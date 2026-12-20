@@ -40,9 +40,9 @@ This change adds two blocking endpoints to `:board` (breakdown chunk `be-import-
 
 ### D5 — Label changes during an import
 - **Question**: What happens when another request creates, renames or deletes a label the import needs?
-- **Decision**: The import adapts and succeeds, as if the other request came first. It reuses a label that was just created and creates one that was just deleted. Matched labels stay locked until the import ends.
-- **Alternatives**: Fail with 500; fail with 409.
-- **Why**: The user shouldn't have to repeat an upload because of a race. Accepted side effect: a rename, recolor or delete of a matched label waits for the import and fails with 500 after the lock timeout (5 seconds).
+- **Decision**: The import reuses a label that another request has created, and creates one that was deleted before the import looked for it. It takes no lock on the labels it reuses. If such a label is deleted, or renamed to one of the file's new names, while the import runs, one of the two requests may fail with 500 and changes nothing.
+- **Alternatives**: Lock matched labels until the import ends, and take the import's own label inserts back before it waits for another request. This was the first decision and was implemented.
+- **Why**: Changed on 2026-12-20 after the code review of pull request #6. The locks needed a savepoint, an undo and a retry loop, only for a user who changes a label during their own import. The import can be repeated, because a failed one stores nothing.
 - **Depends on**: —
 
 ### D6 — Limit on card-label links

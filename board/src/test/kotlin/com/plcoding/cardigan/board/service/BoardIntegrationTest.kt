@@ -9,7 +9,6 @@ import com.plcoding.cardigan.board.domain.model.BoardImport
 import com.plcoding.cardigan.board.domain.model.BoardWithColumns
 import com.plcoding.cardigan.board.domain.model.Card
 import com.plcoding.cardigan.board.domain.model.Column
-import com.plcoding.cardigan.board.domain.model.Label
 import com.plcoding.cardigan.board.domain.repository.BoardRepository
 import com.plcoding.cardigan.board.domain.repository.CardRepository
 import com.plcoding.cardigan.board.domain.repository.ColumnRepository
@@ -17,7 +16,6 @@ import com.plcoding.cardigan.board.domain.repository.LabelRepository
 import com.plcoding.cardigan.board.infra.database.repository.JpaBoardRepository
 import com.plcoding.cardigan.board.infra.database.repository.JpaCardRepository
 import com.plcoding.cardigan.board.infra.database.repository.JpaColumnRepository
-import com.plcoding.cardigan.board.infra.database.repository.JpaLabelRepository
 import com.plcoding.cardigan.common.DatabaseCleaner
 import com.plcoding.cardigan.common.MutableClock
 import com.plcoding.cardigan.common.PostgresTestConfig
@@ -163,32 +161,6 @@ class FailingColumnRepository(
         delegate.findAllByBoardId(boardId).also { afterFindAllByBoard() }
 }
 
-/** The real label adapter, with hooks after the two steps in which an import resolves its labels. */
-class HookedLabelRepository(
-    private val delegate: JpaLabelRepository,
-) : LabelRepository by delegate {
-    @Volatile
-    var afterLockAllByNameKeys: () -> Unit = {}
-
-    @Volatile
-    var afterInsertAllUnlessNameUsed: () -> Unit = {}
-
-    fun reset() {
-        afterLockAllByNameKeys = {}
-        afterInsertAllUnlessNameUsed = {}
-    }
-
-    override fun lockAllByNameKeysAndOwnerId(
-        nameKeys: Set<String>,
-        ownerId: UUID,
-    ): List<Label> = delegate.lockAllByNameKeysAndOwnerId(nameKeys, ownerId).also { afterLockAllByNameKeys() }
-
-    override fun insertAllUnlessNameUsed(labels: List<Label>) {
-        delegate.insertAllUnlessNameUsed(labels)
-        afterInsertAllUnlessNameUsed()
-    }
-}
-
 @TestConfiguration(proxyBeanMethods = false)
 class FailingRepositoriesConfig {
     @Bean
@@ -202,10 +174,6 @@ class FailingRepositoriesConfig {
     @Bean
     @Primary
     fun failingCardRepository(delegate: JpaCardRepository) = FailingCardRepository(delegate)
-
-    @Bean
-    @Primary
-    fun hookedLabelRepository(delegate: JpaLabelRepository) = HookedLabelRepository(delegate)
 }
 
 /**
@@ -256,9 +224,6 @@ abstract class BoardIntegrationTest {
     protected lateinit var failingCards: FailingCardRepository
 
     @Autowired
-    protected lateinit var hookedLabels: HookedLabelRepository
-
-    @Autowired
     protected lateinit var clock: MutableClock
 
     @Autowired
@@ -280,7 +245,6 @@ abstract class BoardIntegrationTest {
         failingColumns.reset()
         failingBoards.failure.reset()
         failingCards.reset()
-        hookedLabels.reset()
         clock.set(START)
         executor = Executors.newFixedThreadPool(12)
     }

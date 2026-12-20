@@ -84,31 +84,18 @@ class BoardImportService(
         return BoardWithColumns(board, columns, cards)
     }
 
-    // why: another request can create a label of the file between the lookup and the insert. Before the
-    // import waits for the lock of that label, it takes its own inserts back. Otherwise a rename of the
-    // label to one of the inserted names would wait for the import while the import waits for it.
+    // why: the insert waits for requests that are changing one of the names, so the read after it sees the result.
     private fun resolveLabels(
         ownerId: UUID,
         imported: List<ImportedLabel>,
         now: Instant,
     ): Map<String, Label> {
         val candidates =
-            imported
-                .map { Label(UUID.randomUUID(), ownerId, it.name, it.color, createdAt = now, updatedAt = now) }
-                .associateBy { it.nameKey }
-        while (true) {
-            val stored =
-                labelRepository
-                    .lockAllByNameKeysAndOwnerId(candidates.keys, ownerId)
-                    .associateBy { it.nameKey }
-            val missing = candidates - stored.keys
-            if (missing.isEmpty()) return stored
-            val created = missing.values.toList()
-            labelRepository.insertAllUnlessNameUsed(created)
-            val inserted = labelRepository.findAllByIdsAndOwnerId(created.map { it.id }.toSet(), ownerId)
-            if (inserted.size == created.size) return stored + missing
-            labelRepository.undoInsertAll(created)
-        }
+            imported.map { Label(UUID.randomUUID(), ownerId, it.name, it.color, createdAt = now, updatedAt = now) }
+        labelRepository.insertAllUnlessNameUsed(candidates)
+        return labelRepository
+            .findAllByNameKeysAndOwnerId(candidates.map { it.nameKey }.toSet(), ownerId)
+            .associateBy { it.nameKey }
     }
 
     private fun ImportedCard.toCard(

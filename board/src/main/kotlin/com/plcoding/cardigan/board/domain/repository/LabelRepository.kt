@@ -33,8 +33,8 @@ interface LabelRepository {
         ownerId: UUID,
     ): List<Label>
 
-    /** The owner's labels with one of the name keys. Takes a shared lock until the transaction ends. */
-    fun lockAllByNameKeysAndOwnerId(
+    /** The owner's labels with one of the name keys. */
+    fun findAllByNameKeysAndOwnerId(
         nameKeys: Set<String>,
         ownerId: UUID,
     ): List<Label>
@@ -54,14 +54,6 @@ interface LabelRepository {
 
     /** Inserts the labels and silently skips those whose name key the owner already uses. */
     fun insertAllUnlessNameUsed(labels: List<Label>)
-
-    /**
-     * Takes back the last [insertAllUnlessNameUsed] of the current transaction, which got [labels].
-     * Requests that wait for one of their names go on.
-     */
-    fun undoInsertAll(labels: List<Label>) {
-        labels.forEach { deleteByIdAndOwnerId(it.id, it.ownerId) }
-    }
 
     /** Returns the number of deleted labels, 0 or 1. */
     fun deleteByIdAndOwnerId(

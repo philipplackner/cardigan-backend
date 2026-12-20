@@ -27,7 +27,7 @@ class JpaLabelImportTest : CardPersistenceTest() {
         labels.save(label("Docs", LabelColor.TEAL, ownerId = UUID.randomUUID()))
         flushAndClear()
 
-        val found = labels.lockAllByNameKeysAndOwnerId(setOf("strasse", "bug", "docs", "none"), owner)
+        val found = labels.findAllByNameKeysAndOwnerId(setOf("strasse", "bug", "docs", "none"), owner)
 
         assertThat(found).containsExactlyInAnyOrder(strasse, bug)
     }
@@ -43,7 +43,7 @@ class JpaLabelImportTest : CardPersistenceTest() {
 
         labels.insertAllUnlessNameUsed(listOf(label("Bug", LabelColor.RED), docs, special))
 
-        val found = labels.lockAllByNameKeysAndOwnerId(setOf("bug", "docs", special.nameKey), owner)
+        val found = labels.findAllByNameKeysAndOwnerId(setOf("bug", "docs", special.nameKey), owner)
         assertThat(found).containsExactlyInAnyOrder(used, docs, special)
     }
 
@@ -63,7 +63,7 @@ class JpaLabelImportTest : CardPersistenceTest() {
             columns.insertAll(emptyList())
             cards.insertAll(emptyList())
             labels.insertAllUnlessNameUsed(emptyList())
-            val found = labels.lockAllByNameKeysAndOwnerId(emptySet(), owner)
+            val found = labels.findAllByNameKeysAndOwnerId(emptySet(), owner)
 
             assertThat(found).isEmpty()
             assertThat(statistics.prepareStatementCount).isEqualTo(0L)

@@ -15,7 +15,6 @@ import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.boot.test.context.SpringBootTest
 import java.util.UUID
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
@@ -117,31 +116,6 @@ class BoardImportLabelChangesIntegrationTest : BoardIntegrationTest() {
         assertThat(bug.color).isEqualTo(LabelColor.RED)
     }
 
-    // tests.md: be-import-export C39
-    @Test
-    fun `a label that appears after the first lookup and is gone after the insert is created from the file`() {
-        val other = Label(UUID.randomUUID(), owner, "Bug", LabelColor.BLUE, START, START)
-        val created = AtomicBoolean()
-        val deleted = AtomicBoolean()
-        hookedLabels.afterLockAllByNameKeys = {
-            if (!created.getAndSet(true)) onAnotherThread { labelRepository.save(other) }
-        }
-        hookedLabels.afterInsertAllUnlessNameUsed = {
-            if (!deleted.getAndSet(true)) onAnotherThread { labelService.delete(owner, other.id) }
-        }
-
-        val imported = start { importService.importBoard(owner, importFile()) }.get(10, TimeUnit.SECONDS).value()
-
-        assertThat(deleted.get()).isTrue()
-        val bug = assertCardsCarryTheOnlyBug(imported)
-        assertThat(bug.id).isNotEqualTo(other.id)
-        assertThat(bug.color).isEqualTo(LabelColor.RED)
-    }
-
-    private fun onAnotherThread(action: () -> Unit) {
-        executor.submit { inTransaction(action) }.get(10, TimeUnit.SECONDS)
-    }
-
     enum class LabelChange(
         val changes: LabelChanges,
     ) {
@@ -152,19 +126,21 @@ class BoardImportLabelChangesIntegrationTest : BoardIntegrationTest() {
     // tests.md: be-import-export C41
     @ParameterizedTest
     @EnumSource
-    fun `a label update waits until the import that uses the label has ended`(change: LabelChange) {
+    fun `a label update during an import that uses the label doesn't wait and reaches the new cards`(
+        change: LabelChange,
+    ) {
         val bug = labelService.create(owner, "Bug", LabelColor.BLUE)
         val paused = pauseImport(importFile())
-        val (update, imported) =
+        val imported =
             try {
-                val update = start { labelService.update(owner, bug.id, change.changes) }
-                awaitWaiting(update)
-                update to paused.release().value()
+                val update = start { labelService.update(owner, bug.id, change.changes) }.get(3, TimeUnit.SECONDS)
+                assertThat(update).isInstanceOf<Outcome.Success<*>>()
+                assertThat(paused.isRunning).isTrue()
+                paused.release().value()
             } finally {
                 paused.release()
             }
 
-        assertThat(update.get(10, TimeUnit.SECONDS)).isInstanceOf<Outcome.Success<*>>()
         assertThat(
             imported.cards
                 .single { it.number == 3 }

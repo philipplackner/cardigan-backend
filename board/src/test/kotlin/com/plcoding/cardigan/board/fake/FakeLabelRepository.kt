@@ -39,7 +39,7 @@ class FakeLabelRepository : LabelRepository {
         ownerId: UUID,
     ): List<Label> = findAllByIdsAndOwnerId(ids, ownerId)
 
-    override fun lockAllByNameKeysAndOwnerId(
+    override fun findAllByNameKeysAndOwnerId(
         nameKeys: Set<String>,
         ownerId: UUID,
     ): List<Label> = labels.values.filter { it.nameKey in nameKeys && it.ownerId == ownerId }

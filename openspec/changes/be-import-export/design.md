@@ -86,17 +86,13 @@ fun insertAll(columns: List<Column>)
 fun insertAll(cards: List<Card>)
 
 // added to LabelRepository
-/** The owner's labels with one of the name keys. Takes a shared lock until the transaction ends. */
-fun lockAllByNameKeysAndOwnerId(nameKeys: Set<String>, ownerId: UUID): List<Label>
+/** The owner's labels with one of the name keys. */
+fun findAllByNameKeysAndOwnerId(nameKeys: Set<String>, ownerId: UUID): List<Label>
 /** Inserts the labels and silently skips those whose name key the owner already uses. */
 fun insertAllUnlessNameUsed(labels: List<Label>)
-/** Takes back the last insertAllUnlessNameUsed of the transaction. Requests that wait for one of the names go on. */
-fun undoInsertAll(labels: List<Label>)
 ```
 
-`undoInsertAll` has a default body that deletes the labels, which is enough for the fakes. The JPA adapter rolls back to a savepoint instead, because a delete would keep others waiting until the transaction ends.
-
-All five do nothing for empty input.
+All four do nothing for empty input.
 
 ```kotlin
 // added to BoardRepository
@@ -174,13 +170,14 @@ One `READ_COMMITTED` transaction. It has to see labels that other requests commi
 
 1. Call `limitLockWaits()` and take `now` once from the clock.
 2. Throw `BoardKeyAlreadyUsedException` if the key is used.
-3. Resolve labels. Lock the owner's labels for all name keys of the file, then call `insertAllUnlessNameUsed` for the missing ones. If all of them were inserted, or none was missing, go on. Otherwise another request took one of the names meanwhile: call `undoInsertAll` and start this step again, which finds that label, or inserts it if it was deleted in between.
+3. Resolve labels. Call `insertAllUnlessNameUsed` for all labels of the file, then read the owner's labels for all name keys.
 4. Save the board with `lastCardNumber` set to the highest number in the file, or 0. A key taken concurrently fails here.
 5. `insertAll` columns, then cards with their labels.
 6. Return the board built from these objects, without reading it again.
 
-- Labels come before the board, as everywhere else. Locks are taken in ID order and inserts run in name key order, so two imports can't deadlock.
-- An import takes its own label inserts back before it waits for a label that another request created meanwhile. Otherwise a rename of that label to one of the inserted names would wait for the import while the import waits for it. `insertAllUnlessNameUsed` sets a savepoint first, and `undoInsertAll` rolls back to it.
+- Labels come before the board, as everywhere else. Label inserts run in name key order, so two imports can't deadlock.
+- The insert comes before the read. It waits for every open transaction that is creating, changing or deleting a label with one of the names, so the read sees the result.
+- Reused labels aren't locked (D5). Writing a card's label fails on the foreign key if the label was deleted meanwhile, and the whole import rolls back. A label that another request renames to one of the inserted names while the import waits for that label is a deadlock, which Postgres ends by failing one of the two.
 - `insertAllUnlessNameUsed` is one native `INSERT ... SELECT FROM unnest(...) ON CONFLICT DO NOTHING`. Hibernate batching (D10) can't be used here: a unique violation would abort the whole Postgres transaction.
 - `insertAll` persists the existing entities and flushes and clears the persistence context every 1,000 cards, so memory stays flat. With new IDs and `persist` there is no select per row. `hibernate.jdbc.batch_size` is 100.
 - The lock timeout is set before the first wait (`limitLockWaits()`) and stays for the rest of the transaction.
@@ -232,13 +229,14 @@ The fakes for boards, labels, columns and cards implement the new methods (`limi
 - [No limit on simultaneous imports, and each holds its file and parsed content in memory] → Accepted in D12. Size and item limits bound one import, not all of them together.
 - [A board with many labeled cards or a file over 5 MB can be exported but not imported] → Accepted in D6 and by the shared spec.
 - [A very large board can exceed 30 seconds and then can't be exported, although the shared spec says an export always returns the complete board] → Accepted in D7 and pending for the shared spec. The value is config.
-- [A label change that waits for an import fails after 5 seconds] → Accepted in D5. Files are checked before the transaction starts, so the locks are held only while rows are written.
+- [A label change that waits for an import fails after 5 seconds] → Accepted in D5. Files are checked before the transaction starts, so it waits only while rows are written.
+- [A label that is deleted during an import, or renamed to one of its new names, can make one of the two requests fail with 500] → Accepted in D5. A failed import stores nothing and can be repeated.
 - [The time limit is only checked when a statement runs] → Work between statements is small, because parsing happens before the transaction.
 - [More than 50 parts in one request are answered with 413 by Tomcat, although other parts should be ignored] → The default limit stays, and the spec records it as a known deviation. Real clients send two parts.
 - [A part other than `file` over 5,242,880 bytes is answered with 413, because Tomcat's `max-file-size` applies to every part, although other parts should be ignored] → Accepted in D15. Only a client that sends a useless part of about 5 MB sees it.
 - [The 10 MB swallow limit applies to every path, also without a token] → Accepted in D9.
 - [The batch size changes how every write in the app is sent] → The order of statements within a flush stays the same. `logServerErrorDetail` is off, so a failed batch doesn't log row values. C34 and C46 set the batch size themselves, and the E2E tests run with the real `application.yaml`. It isn't put into `application-test.yaml`, because that file overrides `application.yaml` in `:app` and C05 could no longer notice a missing setting.
-- [A full import holds its label locks longer than the 5-second lock timeout] → Measured once on dev on 2026-12-19 with 20,000 cards, 200 columns, 500 labels and 10,000 links: the import took 9.61 seconds and the export 2.63 seconds, both within the 30-second limit. A label change that waits for such an import can fail, as accepted in D5.
+- [A full import can keep a label change waiting longer than the 5-second lock timeout] → Measured once on dev on 2026-12-19 with 20,000 cards, 200 columns, 500 labels and 10,000 links: the import took 9.61 seconds and the export 2.63 seconds, both within the 30-second limit. A label change that waits for such an import can fail, as accepted in D5.
 
 ## Migration Plan
 
