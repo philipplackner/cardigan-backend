@@ -36,7 +36,7 @@ gates:
       run: ./gradlew ktlintCheck --continue
     - name: build
       files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties"]
-      run: ./gradlew build -x test   # the tests run in the unit tests step and at push
+      run: ./gradlew build -x test   # the unit tests run in the next step
     - name: unit tests
       files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties"]
       run: ./gradlew {modules:unitTest}
