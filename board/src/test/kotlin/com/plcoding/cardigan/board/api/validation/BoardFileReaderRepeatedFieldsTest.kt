@@ -13,17 +13,35 @@ import org.junit.jupiter.params.provider.Arguments.argumentSet
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.MethodSource
 
-class BoardFileReaderRepeatedFieldsAdversaryTest {
+class BoardFileReaderRepeatedFieldsTest {
     private val reader = BoardFileReader()
 
-    // adversary: be-import-export board-import-export > Unusual but readable files
     @ParameterizedTest
     @MethodSource("filesWhoseLastFieldsAreValid")
     fun `only the last of repeated fields counts`(file: String) {
         assertThat(reader.read(file, "CRD")).isEqualTo(reader.read(BOARD_FILE, "CRD"))
     }
 
-    // adversary: be-import-export board-import-export > Unusual but readable files
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        textBlock = """
+            formatVersion                     | "1"  | formatVersion | 1
+            board.name                        | 5    | name          | "Roadmap"
+            board.columns[0].cards[1].number  | "3"  | number        | 3
+            board.columns[0].cards[1].labels  | 7    | labels        | ["Bug"]""",
+    )
+    fun `a field of the wrong type doesn't count when the same field follows with a valid value`(
+        path: String,
+        wrong: String,
+        name: String,
+        valid: String,
+    ) {
+        val file = fileWith(path to """$wrong,"$name":$valid""")
+
+        assertThat(reader.read(file)).isEqualTo(reader.read(BOARD_FILE))
+    }
+
     @ParameterizedTest
     @CsvSource(
         delimiter = '|',
@@ -40,7 +58,6 @@ class BoardFileReaderRepeatedFieldsAdversaryTest {
         reader.assertRejected(fileWith(path to values), path, rule)
     }
 
-    // adversary: be-import-export design > Reading the file
     @Test
     fun `repeated fields in skipped entries don't shift the fields after them`() {
         val skipped = """{"name":1,"name":"a","color":2,"color":"RED"}"""

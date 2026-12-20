@@ -150,6 +150,9 @@ class BoardFileReaderTextTest {
             "\u0f40\u0f80\u0f81\u0f71\u0301",
             "\u0f73\u0f75\u0f81",
             "a\u0301\u0f73\u0316 b\u0f81\u0327\u0f75",
+            // why: the JDK's normalizer doesn't know the second mark of the next two, so it has to keep its place.
+            "a\u0301\ud834\udd27b",
+            "a\u0301\ud803\udefa",
         ],
     )
     fun `short title with combining marks equals its normalized text`(title: String) {
