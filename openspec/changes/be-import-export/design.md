@@ -27,7 +27,7 @@ See `proposal.md` for motivation. What shapes the approach:
 
 1. The security chain answers 401.
 2. `RequestSizeLimitFilter` answers 413 when `Content-Length` is over 5,308,416 bytes (5 MB + 64 KB), the limit configured for the path.
-3. `PathMultipartResolver` lets Tomcat parse the parts. `max-request-size` and `max-file-size` give 413, a broken body 400 `MALFORMED_REQUEST`. Tomcat's parser stops at the closing boundary, so without a `Content-Length` its limit misses bytes after it. `RequestSizeLimitFilter` therefore reads the rest of the body after parsing and answers 413 once the whole body is over the path's limit.
+3. `PathMultipartResolver` lets Tomcat parse the parts. `max-request-size` and `max-file-size` give 413, a broken body 400 `MALFORMED_REQUEST`. Tomcat's parser stops at the closing boundary, so without a `Content-Length` bytes after it don't count (D16).
 4. The mapping consumes only `multipart/form-data`, otherwise 415.
 5. The controller reads the parts into `ImportBoardRequest` and runs `RequestValidator.validate` (400).
 6. `BoardFileReader` turns the bytes into a validated `BoardImport` (422). No transaction is open yet.
@@ -48,16 +48,12 @@ open class InvalidExportFileException(val path: String, val rule: String) : Runt
 // api/web. Parses multipart/form-data only for POST requests to exactly one of the paths. Compares the decoded path.
 class PathMultipartResolver(paths: Set<String>) : StandardServletMultipartResolver()
 
-// api/web. Tomcat valve that exposes how many body bytes Tomcat has read, as a LongSupplier in a request attribute.
-class BodyBytesReadValve : ValveBase(true)
-
 // changed: WebProperties gets a last parameter
 val multipartPaths: Set<String> = emptySet()      // cardigan.web.multipart-paths
 ```
 
 - `CommonExceptionHandler` maps `InvalidExportFileException` to `INVALID_EXPORT_FILE` and logs `path` and `rule` in one INFO entry. It maps `MultipartException` to `MALFORMED_REQUEST` without an error log. `MaxUploadSizeExceededException` already becomes 413 through Spring's base class.
 - `RequestSizeLimitFilter` calls `getInputStream()` on the container's request before it passes it on, for every path that isn't in `cardigan.web.multipart-paths`. Tomcat then never parses a form or multipart body through `getParameter...`, so every read goes through the counted stream.
-- On a multipart path, the filter's request wrapper reads what Tomcat left unread in `getParts()` and checks the total from `BodyBytesReadValve` against the limit. The servlet API doesn't tell how much the parser has read.
 - The filter and the resolver compare the decoded path, as Spring MVC does. An encoded spelling such as `/api/v1/boards/%69mport` reaches `importBoard`, so it gets the same limits and errors.
 - The resolver bean is named `multipartResolver`, because `DispatcherServlet` looks it up by name. Spring Boot's own one backs off.
 - `CardiganOpenApiCustomizer` also treats a class as a request DTO when it's the `schema.implementation` of the `requestBody` in a handler's `@Operation`. Until now it only looked at `@RequestBody` parameters.
@@ -198,7 +194,7 @@ One `READ_COMMITTED` transaction. It has to see labels that other requests commi
 |---|---|---|
 | `spring.servlet.multipart.enabled` | `true` | Registers Tomcat's multipart limits |
 | `spring.servlet.multipart.max-file-size` | `5242880B` | Limit of the `file` part |
-| `spring.servlet.multipart.max-request-size` | `5308416B` | Limit of the request up to the closing boundary. `RequestSizeLimitFilter` covers the rest |
+| `spring.servlet.multipart.max-request-size` | `5308416B` | Limit of the request up to the closing boundary |
 | `spring.servlet.multipart.file-size-threshold` | `5308416B` | Parts stay in memory (D12) |
 | `server.tomcat.max-http-form-post-size` | `5308416B` | Tomcat counts a part without a file name as form data, with a limit of 2 MB by default |
 | `server.tomcat.max-part-header-size` | `8KB` | The default of 512 bytes rejects long file names |
@@ -234,6 +230,7 @@ The fakes for boards, labels, columns and cards implement the new methods (`limi
 - [The time limit is only checked when a statement runs] → Work between statements is small, because parsing happens before the transaction.
 - [More than 50 parts in one request are answered with 413 by Tomcat, although other parts should be ignored] → The default limit stays, and the spec records it as a known deviation. Real clients send two parts.
 - [A part other than `file` over 5,242,880 bytes is answered with 413, because Tomcat's `max-file-size` applies to every part, although other parts should be ignored] → Accepted in D15. Only a client that sends a useless part of about 5 MB sees it.
+- [Without a `Content-Length`, bytes after the closing boundary of a multipart body don't count for the limit of the whole request] → Accepted in D16. They are never parsed or stored, and Tomcat discards at most 10 MB of them.
 - [The 10 MB swallow limit applies to every path, also without a token] → Accepted in D9.
 - [The batch size changes how every write in the app is sent] → The order of statements within a flush stays the same. `logServerErrorDetail` is off, so a failed batch doesn't log row values. C34 and C46 set the batch size themselves, and the E2E tests run with the real `application.yaml`. It isn't put into `application-test.yaml`, because that file overrides `application.yaml` in `:app` and C05 could no longer notice a missing setting.
 - [A full import can keep a label change waiting longer than the 5-second lock timeout] → Measured once on dev on 2026-12-19 with 20,000 cards, 200 columns, 500 labels and 10,000 links: the import took 9.61 seconds and the export 2.63 seconds, both within the 30-second limit. A label change that waits for such an import can fail, as accepted in D5.

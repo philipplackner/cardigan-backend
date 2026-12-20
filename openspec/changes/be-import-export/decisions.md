@@ -120,6 +120,13 @@ These were not asked one by one. They were shown as proposals in the final summa
 - **Why**: Only a client that sends a useless part of about 5 MB is affected. Raised by the test plan and answered after the final confirmation.
 - **Depends on**: —
 
+### D16 — Bytes after the multipart body
+- **Question**: Does the limit of the whole request also cover bytes after the closing boundary when a request has no `Content-Length`?
+- **Decision**: No, as a known deviation from shared `board-export-format`. The limit applies up to the closing boundary, and Tomcat discards the bytes after it.
+- **Alternatives**: Count them with a Tomcat valve that runs on every request of the app. This was implemented first.
+- **Why**: Such bytes are never parsed or stored, and real clients send nothing there except a line break. Changed on 2026-12-20 after the code review of pull request #6.
+- **Depends on**: —
+
 ## Settled by existing rules
 
 Recorded here, not asked again.

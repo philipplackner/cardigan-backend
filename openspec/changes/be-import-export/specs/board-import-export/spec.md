@@ -223,7 +223,7 @@ A file SHALL contain at most 10,000 links between cards and labels, counted over
 - **THEN** the response is 201
 
 ### Requirement: Import request size
-The limits of shared `board-export-format` ("Import size limits") SHALL apply with and without a `Content-Length` header. The backend SHALL stop parsing once a limit is passed. A client that sends a rejected body of up to 10 MB SHALL receive the 413 response, not a closed connection.
+The limits of shared `board-export-format` ("Import size limits") SHALL apply with and without a `Content-Length` header. Without one, the limit of the whole request SHALL apply up to the closing boundary of the multipart body, and bytes after it SHALL be ignored. This is a known deviation from shared `board-export-format`. The backend SHALL stop parsing once a limit is passed. A client that sends a rejected body of up to 10 MB SHALL receive the 413 response, not a closed connection.
 
 #### Scenario: File at the limit
 - **WHEN** a valid file padded to exactly 5,242,880 bytes is uploaded, once with `Content-Length` and once with chunked encoding

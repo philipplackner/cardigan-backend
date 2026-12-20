@@ -71,7 +71,11 @@ class BoardImportSizeE2eTest : BoardFileApiE2eTest() {
     @ParameterizedTest
     @ValueSource(booleans = [false, true])
     fun `a request one byte over the limit of the whole request is 413`(chunked: Boolean) {
-        storingNothing { sendMultipart(importRequestOfSize(MAX_REQUEST_SIZE + 1), chunked = chunked) }.assertTooLarge()
+        // why: without a Content-Length, the line break after the closing boundary doesn't count.
+        val uncounted = if (chunked) "\r\n".length else 0
+        val tooLarge = importRequestOfSize(MAX_REQUEST_SIZE + uncounted + 1)
+
+        storingNothing { sendMultipart(tooLarge, chunked = chunked) }.assertTooLarge()
     }
 
     // tests.md: be-import-export A36

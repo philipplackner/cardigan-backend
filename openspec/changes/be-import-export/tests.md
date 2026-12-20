@@ -466,7 +466,7 @@ Only scenarios that the table above doesn't already contain.
 
 ### A35: the whole request has its own limit
 - Source: `bie` > Import request size > Whole request too large; shared `board-export-format` > Import size limits
-- Level: E2E, parameterized: request size 5,308,416 and 5,308,417 bytes, each with `Content-Length` and chunked
+- Level: E2E, parameterized: request size 5,308,416 bytes and one byte over, each with `Content-Length` and chunked. Chunked, the size is measured up to the closing boundary, without the line break after it.
 - Arrange: F and two `note` parts of about 2.6 MB that fill the request to the exact size
 - Act: import
 - Expect: 201 at the limit. One byte over is 413 `PAYLOAD_TOO_LARGE`, and nothing is stored.
