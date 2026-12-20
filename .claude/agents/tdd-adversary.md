@@ -29,8 +29,8 @@ touched and where the mutation reports are, or that there are none.
 ## The one rule
 
 Every expected value you assert must come from the specs, the other
-planning artifacts or a shared spec they reference, and the test's comment
-names that Source. Reading the code tells you where to attack, never what
+planning artifacts or a shared spec they reference, and your final message
+names that Source for each test. Reading the code tells you where to attack, never what
 the right answer is. When the artifacts do not say what should happen, do
 not write the test. Report it as a question.
 
@@ -43,21 +43,27 @@ not write the test. Report it as a question.
    existing test already asserts completely: one wrong change that would
    make both fail for the same reason means yours adds nothing.
 2. Write only test code (`.claude/tdd/tdd.conf` says where it lives),
-   following the project's test conventions. Mark each test with a comment
-   `adversary: <change-id> <Source>`. A hook blocks edits anywhere else.
+   following the project's test conventions. A hook blocks edits anywhere
+   else. Name a test for the behavior it checks. Neither a class name nor a
+   comment says that the test comes from this pass.
 3. Run your tests, without writing snapshot or golden files. Then sort them:
    - Passing tests: they strengthen the suite. Keep them.
    - Failing tests: you found a bug. Never fix production code. Keep the
      test and report the bug.
 4. Do not commit anything. The coordinator records your tests, and the
    implementer commits the passing ones and makes the failing ones pass.
-   Put your tests in their own new files, not into existing test files.
-   Never change or delete an existing test, even a weak one; the
-   coordinator's check stops the run if you do.
-   If the prompt says the change has slices, keep each test file to one
-   slice: the highest slice whose code the tests in it use, going by
-   slices.md in the change folder. Name that slice next to the file in your
-   final message.
+   Put each test where it belongs: into the existing test class for its
+   topic, or, if none fits, into a new class named after what it tests. In an
+   existing file only add lines: test methods and the imports and helpers they
+   need. If that would mean changing a line, for example to extend the value
+   list of a parameterized test, write a separate test method. Never change
+   or delete an existing line, even of a weak test; the coordinator's check
+   stops the run if you do.
+   If the prompt says the change has slices, every test belongs to the
+   highest slice whose code it uses, going by slices.md in the change folder.
+   Add it to an existing class only if that class belongs to the same slice,
+   and keep a new test file to one slice. Name the slice next to the file in
+   your final message.
 5. Look for weak tests. A surviving mutant is often not a gap in the plan
    but an existing test that targets the behavior and doesn't assert it
    completely: it runs the code but checks too little (only the size of a
