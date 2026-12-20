@@ -32,7 +32,7 @@ Scenarios that HTTP can't trigger (a failing write, a pause between two reads, a
 - `TickingClock` in `OneTimePerRequestTest.kt` becomes `internal`, so C31 can use it.
 - `LogCapture` in `:common` also exposes the events of all levels.
 - `FakeLabelRepository`, `FakeColumnRepository` and `FakeCardRepository` implement the new repository methods. `FakeLabelRepository.insertAllUnlessNameUsed` skips used name keys.
-- `BoardIntegrationTest`: `FailingCardRepository.insertAll` can store some cards and then throw, or run a hook first. `FailingColumnRepository.insertAll` can throw. A label adapter of the same kind has hooks after `lockAllByNameKeysAndOwnerId` and after `insertAllUnlessNameUsed`. The private lock holder becomes a helper that keeps any action's transaction open until it is released with a commit or a rollback.
+- `BoardIntegrationTest`: `FailingCardRepository.insertAll` can store some cards and then throw, or run a hook first. `FailingColumnRepository.insertAll` can throw. The private lock holder becomes a helper that keeps any action's transaction open until it is released with a commit or a rollback.
 - `CardApiE2eTest`: `awaitWaiting` becomes `protected`.
 
 ## Coverage
@@ -110,9 +110,10 @@ Scenarios that HTTP can't trigger (a failing write, a pause between two reads, a
 | `bie` > Imports adapt to label changes > Two imports with the same new labels | A47 |
 | `bie` > Imports adapt to label changes > Overlapping new labels in opposite order | A61 |
 | `bie` > Imports adapt to label changes (rename and recolor) | C39 |
-| `bie` > An import holds its labels until it ends > Label delete during an import | A48, C41 |
-| `bie` > An import holds its labels until it ends > Locked label | A49, C40 |
-| `bie` > An import holds its labels until it ends > Card update with the same label | A50, C42 |
+| `bie` > Label changes while an import runs > Label deleted before the cards are stored | A48 |
+| `bie` > Label changes while an import runs > Label changed before the cards are stored | C41 |
+| `bie` > Waits around an import are bounded > Locked label | A49, C40 |
+| `bie` > Waits around an import are bounded > Card update with the same label | A50, C42 |
 | `bie` > Creating a label or board that a running import is storing > Label name taken by a running import | C51 |
 | `bie` > Creating a label or board that a running import is storing > Board key used by an import that fails | C51 |
 | `bie` > Time limit for the database work > Import over the limit | C43, C05 |
@@ -465,7 +466,7 @@ Only scenarios that the table above doesn't already contain.
 
 ### A35: the whole request has its own limit
 - Source: `bie` > Import request size > Whole request too large; shared `board-export-format` > Import size limits
-- Level: E2E, parameterized: request size 5,308,416 and 5,308,417 bytes, each with `Content-Length` and chunked
+- Level: E2E, parameterized: request size 5,308,416 bytes and one byte over, each with `Content-Length` and chunked. Chunked, the size is measured up to the closing boundary, without the line break after it.
 - Arrange: F and two `note` parts of about 2.6 MB that fill the request to the exact size
 - Act: import
 - Expect: 201 at the limit. One byte over is 413 `PAYLOAD_TOO_LARGE`, and nothing is stored.
@@ -557,7 +558,7 @@ Only scenarios that the table above doesn't already contain.
 - Arrange: the user has `Bug` `BLUE`. An open transaction has deleted its row.
 - Act: start the import of F, wait until one session waits, commit
 - Expect: 201. The cards carry a `Bug` with a new ID and the color `RED`, and it is the user's only `Bug`.
-- Must fail when: labels are read without a lock, so the links point to a missing row and the import fails
+- Must fail when: labels are read before the insert has waited, so the links point to a missing row and the import fails
 
 ### A47: simultaneous imports with the same new labels both succeed
 - Source: `bie` > Imports adapt to label changes > Two imports with the same new labels
@@ -567,24 +568,24 @@ Only scenarios that the table above doesn't already contain.
 - Expect: both are 201, and the user has each of the 20 labels once
 - Must fail when: labels are inserted in file order, so the two imports deadlock and one is a 500
 
-### A48: a label delete waits for the import that uses the label
-- Source: `bie` > An import holds its labels until it ends > Label delete during an import; design > Storing an import (labels before the board)
+### A48: an import whose label is deleted meanwhile fails and stores nothing
+- Source: `bie` > Label changes while an import runs > Label deleted before the cards are stored; design > Storing an import
 - Level: E2E
 - Arrange: the user has `Bug`. An open transaction has inserted a board with the key `CRD` for the user, so the import stops at its own board row.
-- Act: start the import of F and wait until one session waits; start `DELETE` for `Bug` and wait until two wait; roll the open transaction back
-- Expect: the import is 201, the delete is 204. Afterwards no card of the new board carries `Bug`, and `GET /api/v1/labels` doesn't list it.
-- Must fail when: matched labels aren't locked: the delete finishes first and the import fails on the missing label
+- Act: start the import of F and wait until one session waits; send `DELETE` for `Bug`; roll the open transaction back
+- Expect: the delete is 204 while the import still waits. The import is 500 `INTERNAL_ERROR`, and the user has no label and no board.
+- Must fail when: the delete waits for the import, or the import leaves its new labels or its board behind
 
 ### A49: an import gives up on a locked label at the lock timeout
-- Source: `bie` > An import holds its labels until it ends > Locked label
+- Source: `bie` > Waits around an import are bounded > Locked label
 - Level: E2E (waits for the configured 5 seconds)
 - Arrange: the user has `Bug`; `holdRowLock` on its row
 - Act: import F
 - Expect: while the lock is still held, the response is 500 `INTERNAL_ERROR`, and nothing is stored, so `Docs` doesn't exist either
-- Must fail when: the label query has no lock timeout and waits until the lock is gone, or the new labels are committed on their own
+- Must fail when: writing the card labels has no lock timeout and waits until the lock is gone, or the new labels are committed on their own
 
 ### A50: a card update with the same label doesn't wait for an import
-- Source: `bie` > An import holds its labels until it ends > Card update with the same label
+- Source: `bie` > Waits around an import are bounded > Card update with the same label
 - Level: E2E
 - Arrange: like A48, plus another board with a card
 - Act: start the import and wait until one session waits; attach `Bug` to the card of the other board; then roll back the open transaction
@@ -1006,9 +1007,9 @@ Only scenarios that the table above doesn't already contain.
 - Must fail when: the last batch isn't written, labels are detached after the first clear and the second batch fails, or the board is lost because the context is cleared before it was flushed
 
 ### C35: labels are found by name key for their owner only
-- Source: design > Public surface (`lockAllByNameKeysAndOwnerId`)
+- Source: design > Public surface (`findAllByNameKeysAndOwnerId`)
 - Level: persistence
-- Unit under test: `JpaLabelRepository.lockAllByNameKeysAndOwnerId`
+- Unit under test: `JpaLabelRepository.findAllByNameKeysAndOwnerId`
 - Technique: equivalence class
 - Arrange: the owner has `Straße`, `Bug` and `api`; another owner has `Docs`
 - Act: look up the keys `strasse`, `bug`, `docs` and `none`
@@ -1028,7 +1029,7 @@ Only scenarios that the table above doesn't already contain.
 ### C37: empty input does nothing
 - Source: design > Public surface ("All four do nothing for empty input")
 - Level: persistence
-- Unit under test: the two `insertAll`, `lockAllByNameKeysAndOwnerId`, `insertAllUnlessNameUsed`
+- Unit under test: the two `insertAll`, `findAllByNameKeysAndOwnerId`, `insertAllUnlessNameUsed`
 - Technique: boundary
 - Arrange: one stored label; Hibernate statistics on, as in `JpaCardRepositoryTest`
 - Act: call each with an empty collection
@@ -1055,13 +1056,12 @@ Only scenarios that the table above doesn't already contain.
   - an open transaction renames the user's `Old` `BLUE` to `Bug`, then commits
   - an open transaction recolors the user's `Bug` from `BLUE` to `LIME`, then commits
   - an open transaction creates `Bug` `BLUE`, then rolls back
-  - without waiting: `Bug` `BLUE` is created and committed right after the import's first lookup, and deleted and committed right after the import's insert was skipped
-- Act: import; in the first four cases end the other transaction once the import waits
-- Expect: the import succeeds. Its cards carry: a new `Bug` `RED` next to the untouched `Defect`; the renamed label with its old ID and `BLUE`; `Bug` `LIME`, also in the returned board; a new `Bug` `RED`; a new `Bug` `RED`. The user has one label named `Bug` each time.
-- Must fail when: the label read before the wait is used (old name or color), or the lookup runs only a fixed two times
+- Act: import; end the other transaction once the import waits
+- Expect: the import succeeds. Its cards carry: a new `Bug` `RED` next to the untouched `Defect`; the renamed label with its old ID and `BLUE`; `Bug` `LIME`, also in the returned board; a new `Bug` `RED`. The user has one label named `Bug` each time.
+- Must fail when: the label read before the wait is used (old name or color)
 
 ### C40: every wait of an import is bounded
-- Source: `bie` > An import holds its labels until it ends ("Waits of the import ... SHALL be bounded"); design > Storing an import ("The lock timeout is set before the first wait")
+- Source: `bie` > Waits around an import are bounded ("Waits of the import ... SHALL be bounded"); design > Storing an import ("The lock timeout is set before the first wait")
 - Level: module integration with a lock timeout of 300 ms, parameterized
 - Unit under test: `BoardImportService.importBoard`
 - Technique: break vector: a collaborator never answers
@@ -1070,18 +1070,18 @@ Only scenarios that the table above doesn't already contain.
 - Expect: the import fails while the other transaction is still open. After its rollback, the row counts are as before.
 - Must fail when: the lock timeout is only set by the label lock query, so an import without labels, or with only new ones, waits without a limit
 
-### C41: a rename or recolor waits until the import has ended
-- Source: `bie` > An import holds its labels until it ends
+### C41: a rename or recolor doesn't wait for the import and reaches its cards
+- Source: `bie` > Label changes while an import runs > Label changed before the cards are stored
 - Level: module integration with a lock timeout of 5 s, parameterized: rename to `Defect`, recolor to `LIME`
 - Unit under test: `BoardImportService.importBoard` with `LabelService.update`
 - Technique: state transition
 - Arrange: the user has `Bug`; a paused import of F
-- Act: start the label update, wait until it waits for a lock, release the import
-- Expect: both succeed. The import's returned board shows the old name and color, and the stored cards carry the same label ID with the new ones.
-- Must fail when: the lock ends before the cards are written, because the labels are resolved in a transaction of their own
+- Act: update the label, `get` with 3 seconds, then release the import
+- Expect: the update succeeds while the import is still paused, and the import succeeds. The import's returned board shows the old name and color, and the stored cards carry the same label ID with the new ones.
+- Must fail when: the import locks the labels it reuses, or writes the label it has read back to the database
 
 ### C42: shared label users don't block each other
-- Source: `bie` > An import holds its labels until it ends ("SHALL NOT wait for each other")
+- Source: `bie` > Waits around an import are bounded ("SHALL NOT wait for each other")
 - Level: module integration, parameterized
 - Unit under test: `BoardImportService.importBoard`
 - Technique: decision table

@@ -223,7 +223,7 @@ A file SHALL contain at most 10,000 links between cards and labels, counted over
 - **THEN** the response is 201
 
 ### Requirement: Import request size
-The limits of shared `board-export-format` ("Import size limits") SHALL apply with and without a `Content-Length` header. The backend SHALL stop parsing once a limit is passed. A client that sends a rejected body of up to 10 MB SHALL receive the 413 response, not a closed connection.
+The limits of shared `board-export-format` ("Import size limits") SHALL apply with and without a `Content-Length` header. Without one, the limit of the whole request SHALL apply up to the closing boundary of the multipart body, and bytes after it SHALL be ignored. This is a known deviation from shared `board-export-format`. The backend SHALL stop parsing once a limit is passed. A client that sends a rejected body of up to 10 MB SHALL receive the 413 response, not a closed connection.
 
 #### Scenario: File at the limit
 - **WHEN** a valid file padded to exactly 5,242,880 bytes is uploaded, once with `Content-Length` and once with chunked encoding
@@ -306,7 +306,7 @@ When an import ends with any response other than 201, no board, column, card or 
 - **THEN** the response is 409 `CONFLICT` with the field error `key` `ALREADY_USED`, and nothing from the import is stored
 
 ### Requirement: Imports adapt to label changes
-A label create, rename, recolor or delete that commits before the import has matched or created that label SHALL be treated as finished before the import, and a later change of that label as made after it. An import SHALL NOT fail because of such changes, unless a wait reaches the lock timeout. A label that another request has created SHALL be reused. A matched label that is gone SHALL be created from the file.
+An import SHALL wait for an open transaction that is creating, renaming, recoloring or deleting a label with one of its names, and SHALL then use the result. A label that another request has created SHALL be reused. A label that is gone SHALL be created from the file. An import SHALL NOT fail because of such a change, unless the wait reaches the lock timeout or the other request waits for the import too.
 
 #### Scenario: Label created meanwhile
 - **WHEN** another request creates the label `docs` colored `BLUE` after the import found no such label, and the file has `Docs` colored `TEAL`
@@ -324,15 +324,22 @@ A label create, rename, recolor or delete that commits before the import has mat
 - **WHEN** an open transaction has created the label `m` for the user, two imports with different keys both wait, one file lists the new labels `a`, `m`, `z` and the other `z`, `m`, `a`, and the transaction then rolls back
 - **THEN** both responses are 201 and the user has each of the three labels once
 
-### Requirement: An import holds its labels until it ends
-From the moment an import has matched or created a label until the import ends, a request that renames, recolors or deletes that label SHALL wait. Waits of the import, and waits of label updates, label deletes and card updates for the import, SHALL be bounded by the configured lock timeout. A request that reaches it SHALL fail with 500 `INTERNAL_ERROR` and SHALL change nothing. Imports and card updates that use the same labels SHALL NOT wait for each other because of them.
+### Requirement: Label changes while an import runs
+An import SHALL NOT lock the labels it reuses. A rename or recolor that commits after the import has matched the label SHALL count as made after the import. When a label the import uses is deleted, or a label is renamed to one of the file's new names, while the import runs, one of the two requests MAY fail with 500 `INTERNAL_ERROR` and SHALL then change nothing.
 
-#### Scenario: Label delete during an import
-- **WHEN** a label is deleted while an import that uses it is still running and ends before the lock timeout
-- **THEN** both requests succeed, and afterwards no card carries the label
+#### Scenario: Label deleted before the cards are stored
+- **WHEN** a label is deleted after an import has matched it and before the import has stored its cards, which use the label
+- **THEN** the delete succeeds without waiting, and the import fails with 500 `INTERNAL_ERROR` and nothing from it is stored
+
+#### Scenario: Label changed before the cards are stored
+- **WHEN** a label is renamed or recolored after an import has matched it and before the import has stored its cards, which use the label
+- **THEN** both requests succeed, the change doesn't wait for the import, and afterwards the imported cards carry the changed label
+
+### Requirement: Waits around an import are bounded
+Waits of the import, and waits of label updates, label deletes and card updates for the import, SHALL be bounded by the configured lock timeout. A request that reaches it SHALL fail with 500 `INTERNAL_ERROR` and SHALL change nothing. Imports and card updates that use the same labels SHALL NOT wait for each other because of them.
 
 #### Scenario: Locked label
-- **WHEN** a transaction holds the row lock of a matched label longer than the configured lock timeout
+- **WHEN** a transaction holds the row lock of a matched label that a card in the file carries longer than the configured lock timeout
 - **THEN** the import fails with 500 `INTERNAL_ERROR` and nothing from it is stored
 
 #### Scenario: Card update with the same label

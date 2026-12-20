@@ -5,11 +5,14 @@ import assertk.assertions.isInstanceOf
 import assertk.assertions.prop
 import com.plcoding.cardigan.board.BoardTestConfig
 import com.plcoding.cardigan.board.domain.model.Board
+import com.plcoding.cardigan.board.domain.model.BoardImport
+import com.plcoding.cardigan.board.domain.model.BoardWithColumns
 import com.plcoding.cardigan.board.domain.model.Card
 import com.plcoding.cardigan.board.domain.model.Column
 import com.plcoding.cardigan.board.domain.repository.BoardRepository
 import com.plcoding.cardigan.board.domain.repository.CardRepository
 import com.plcoding.cardigan.board.domain.repository.ColumnRepository
+import com.plcoding.cardigan.board.domain.repository.LabelRepository
 import com.plcoding.cardigan.board.infra.database.repository.JpaBoardRepository
 import com.plcoding.cardigan.board.infra.database.repository.JpaCardRepository
 import com.plcoding.cardigan.board.infra.database.repository.JpaColumnRepository
@@ -39,6 +42,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Makes one `save` call fail on purpose. */
@@ -67,7 +71,10 @@ class FailingBoardRepository(
     }
 }
 
-/** The real card adapter, with a switch that makes one `save` call fail and hooks around two reads. */
+/**
+ * The real card adapter, with switches that make one `save` call or `insertAll` fail and hooks around
+ * two reads and before `insertAll`.
+ */
 class FailingCardRepository(
     private val delegate: JpaCardRepository,
 ) : CardRepository by delegate {
@@ -79,8 +86,17 @@ class FailingCardRepository(
     @Volatile
     var beforeCountByBoards: () -> Unit = {}
 
+    @Volatile
+    var beforeInsertAll: () -> Unit = {}
+
+    /** How many cards `insertAll` stores before it throws. Null never throws. */
+    @Volatile
+    var failInsertAllAfter: Int? = null
+
     fun reset() {
         failure.reset()
+        beforeInsertAll = {}
+        failInsertAllAfter = null
         afterFindAllByBoard = {}
         beforeCountByBoards = {}
     }
@@ -88,6 +104,13 @@ class FailingCardRepository(
     override fun save(card: Card): Card {
         failure.onSave()
         return delegate.save(card)
+    }
+
+    override fun insertAll(cards: List<Card>) {
+        beforeInsertAll()
+        val stored = failInsertAllAfter ?: return delegate.insertAll(cards)
+        delegate.insertAll(cards.take(stored))
+        error("card insert failed on purpose")
     }
 
     override fun findAllByBoardId(boardId: UUID): List<Card> =
@@ -99,7 +122,7 @@ class FailingCardRepository(
     }
 }
 
-/** The real column adapter, with a switch that makes one `save` call fail and a hook after one read. */
+/** The real column adapter, with switches that make a `save` call or `insertAll` fail and a hook after one read. */
 class FailingColumnRepository(
     private val delegate: JpaColumnRepository,
 ) : ColumnRepository by delegate {
@@ -111,11 +134,15 @@ class FailingColumnRepository(
     private var saves = 0
 
     @Volatile
+    var failOnInsertAll = false
+
+    @Volatile
     var afterFindAllByBoard: () -> Unit = {}
 
     fun reset() {
         failOnSave = null
         saves = 0
+        failOnInsertAll = false
         afterFindAllByBoard = {}
     }
 
@@ -123,6 +150,11 @@ class FailingColumnRepository(
         saves++
         check(saves != failOnSave) { "column save failed on purpose" }
         return delegate.save(column)
+    }
+
+    override fun insertAll(columns: List<Column>) {
+        check(!failOnInsertAll) { "column insert failed on purpose" }
+        delegate.insertAll(columns)
     }
 
     override fun findAllByBoardId(boardId: UUID): List<Column> =
@@ -168,6 +200,9 @@ abstract class BoardIntegrationTest {
     protected lateinit var exportService: BoardExportService
 
     @Autowired
+    protected lateinit var importService: BoardImportService
+
+    @Autowired
     protected lateinit var boardRepository: BoardRepository
 
     @Autowired
@@ -175,6 +210,9 @@ abstract class BoardIntegrationTest {
 
     @Autowired
     protected lateinit var cardRepository: CardRepository
+
+    @Autowired
+    protected lateinit var labelRepository: LabelRepository
 
     @Autowired
     protected lateinit var failingColumns: FailingColumnRepository
@@ -321,20 +359,25 @@ abstract class BoardIntegrationTest {
             check(jdbcTemplate.queryForList(sql, labelId).size == 1) { "No label $labelId" }
         }
 
-    /** Keeps a transaction open on another thread after it ran [lock], until the handle is released. */
+    /**
+     * Keeps a transaction open on another thread after it ran [lock], until the handle commits it with
+     * `release` or undoes it with `rollback`.
+     */
     protected fun holdLock(lock: () -> Unit): HeldLock {
+        val rollback = AtomicBoolean()
         val locked = CountDownLatch(1)
         val release = CountDownLatch(1)
         val holder =
             executor.submit {
-                inTransaction {
+                TransactionTemplate(transactionManager).executeWithoutResult { transaction ->
                     lock()
                     locked.countDown()
                     release.await(60, TimeUnit.SECONDS)
+                    if (rollback.get()) transaction.setRollbackOnly()
                 }
             }
         check(locked.await(10, TimeUnit.SECONDS)) { "Lock was not acquired" }
-        return HeldLock(release, holder)
+        return HeldLock(release, rollback, holder)
     }
 
     protected fun inTransaction(action: () -> Unit) {
@@ -343,13 +386,68 @@ abstract class BoardIntegrationTest {
 
     protected class HeldLock(
         private val release: CountDownLatch,
+        private val rollback: AtomicBoolean,
         private val holder: Future<*>,
     ) {
         fun release() {
             release.countDown()
             holder.get(10, TimeUnit.SECONDS)
         }
+
+        fun rollback() {
+            rollback.set(true)
+            release()
+        }
     }
+
+    /**
+     * Starts an import that stops after it resolved its labels and stored its board and columns, until
+     * the returned handle is released. Only the first import after this call stops.
+     */
+    protected fun pauseImport(file: BoardImport): PausedImport {
+        val first = AtomicBoolean(true)
+        val paused = CountDownLatch(1)
+        val resume = CountDownLatch(1)
+        val fail = AtomicBoolean()
+        failingCards.beforeInsertAll = {
+            if (first.getAndSet(false)) {
+                paused.countDown()
+                check(resume.await(60, TimeUnit.SECONDS)) { "The paused import was never released" }
+                check(!fail.get()) { "import failed on purpose" }
+            }
+        }
+        val outcome = start { importService.importBoard(owner, file) }
+        await().atMost(Duration.ofSeconds(10)).pollInterval(Duration.ofMillis(20)).until {
+            outcome.isDone || paused.count == 0L
+        }
+        if (outcome.isDone) error("Ended before it was paused: ${outcome.get()}")
+        return PausedImport(outcome, resume, fail)
+    }
+
+    protected class PausedImport(
+        private val outcome: Future<Outcome<BoardWithColumns>>,
+        private val resume: CountDownLatch,
+        private val fail: AtomicBoolean,
+    ) {
+        val isRunning: Boolean get() = !outcome.isDone
+
+        fun release(): Outcome<BoardWithColumns> {
+            resume.countDown()
+            return outcome.get(10, TimeUnit.SECONDS)
+        }
+
+        /** Lets the import throw instead of going on. */
+        fun releaseWithFailure(): Outcome<BoardWithColumns> {
+            fail.set(true)
+            return release()
+        }
+    }
+
+    /** The number of rows in every table of the module, over all users. */
+    protected fun rowCounts(): Map<String, Int> =
+        listOf("boards", "columns", "cards", "card_labels", "labels").associateWith { table ->
+            jdbcTemplate.queryForObject("SELECT count(*) FROM board_service.$table", Int::class.java)!!
+        }
 
     /** Board, columns and cards as stored, for comparing the state before and after. */
     protected data class StoredBoard(

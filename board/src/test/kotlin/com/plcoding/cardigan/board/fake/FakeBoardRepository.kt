@@ -60,6 +60,9 @@ class FakeBoardRepository(
         return board
     }
 
+    /** Nothing ever waits for a lock in memory. */
+    override fun limitLockWaits() = Unit
+
     override fun delete(id: UUID) {
         boards.remove(id)
         columns.deleteAllOfBoard(id)

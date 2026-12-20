@@ -68,13 +68,33 @@ class JpaCardRepository(
                 .toSet()
         val removed = stored - wanted
         if (removed.isNotEmpty()) springDataCardLabelRepository.detachFromCard(card.id, removed)
-        (wanted - stored).forEach { labelId ->
-            entityManager.persist(
-                CardLabelEntity(
-                    card = entityManager.getReference(CardEntity::class.java, card.id),
-                    label = entityManager.getReference(LabelEntity::class.java, labelId),
-                ),
-            )
+        (wanted - stored).forEach { labelId -> persistCardLabel(card.id, labelId) }
+    }
+
+    private fun persistCardLabel(
+        cardId: UUID,
+        labelId: UUID,
+    ) {
+        entityManager.persist(
+            CardLabelEntity(
+                card = entityManager.getReference(CardEntity::class.java, cardId),
+                label = entityManager.getReference(LabelEntity::class.java, labelId),
+            ),
+        )
+    }
+
+    override fun insertAll(cards: List<Card>) {
+        cards.chunked(INSERT_CHUNK_SIZE).forEach { chunk ->
+            // Cards first, then labels: alternating between the two tables would end a JDBC batch each time.
+            chunk.forEach { card ->
+                val board = entityManager.getReference(BoardEntity::class.java, card.boardId)
+                val column = entityManager.getReference(ColumnEntity::class.java, card.columnId)
+                entityManager.persist(card.toCardEntity(board, column))
+            }
+            chunk.forEach { card -> card.labels.forEach { label -> persistCardLabel(card.id, label.id) } }
+            // Keeps the memory use flat, however many cards there are.
+            entityManager.flush()
+            entityManager.clear()
         }
     }
 
@@ -116,5 +136,9 @@ class JpaCardRepository(
     ): List<Card> {
         val labelsByCard = cardLabels.groupBy({ it.card.id }, { it.label.toLabel() })
         return cards.map { it.toCard(labelsByCard[it.id].orEmpty()) }
+    }
+
+    private companion object {
+        const val INSERT_CHUNK_SIZE = 1_000
     }
 }

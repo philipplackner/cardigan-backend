@@ -35,6 +35,11 @@ interface SpringDataLabelRepository : JpaRepository<LabelEntity, UUID> {
         ownerId: UUID,
     ): List<LabelEntity>
 
+    fun findAllByNameKeyInAndOwnerId(
+        nameKeys: Set<String>,
+        ownerId: UUID,
+    ): List<LabelEntity>
+
     fun existsByOwnerIdAndNameKey(
         ownerId: UUID,
         nameKey: String,

@@ -42,6 +42,13 @@ class FakeCardRepository : CardRepository {
         return card
     }
 
+    override fun insertAll(cards: List<Card>) {
+        cards.forEach { card ->
+            check(card.id !in this.cards) { "Card ${card.id} is already stored" }
+            this.cards[card.id] = card
+        }
+    }
+
     override fun delete(id: UUID) {
         cards.remove(id)
     }

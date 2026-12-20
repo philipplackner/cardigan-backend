@@ -7,10 +7,18 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    hikari:
+      data-source-properties:
+        # With batching, the driver would put all values of a failed row into the logged message.
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 100
   flyway:
     enabled: true
     schemas:
@@ -29,8 +37,22 @@ spring:
         enabled: false
   servlet:
     multipart:
-      # Tomcat parses multipart parts from its own buffer, past the request size limit filter.
-      enabled: false
+      # Tomcat parses multipart parts from its own buffer, past the request size limit filter. So only
+      # the paths in cardigan.web.multipart-paths are parsed, and these limits apply to them.
+      enabled: true
+      max-file-size: 5242880B
+      max-request-size: 5308416B
+      # As large as a request, so uploads are never written to disk.
+      file-size-threshold: 5308416B
+
+server:
+  tomcat:
+    # Tomcat counts a part without a file name as form data.
+    max-http-form-post-size: 5308416B
+    # The default of 512 bytes rejects long file names.
+    max-part-header-size: 8KB
+    # A client that sends a rejected body up to this size still gets the 413 response.
+    max-swallow-size: 10MB
 
 cardigan:
   security:
@@ -39,11 +61,17 @@ cardigan:
       access-token-ttl: 15m
   web:
     max-request-body-size: 256KB
+    max-request-body-size-per-path:
+      "[/api/v1/boards/import]": 5308416B
+    multipart-paths:
+      - /api/v1/boards/import
   board:
     # How long a write waits for the row lock of its board before it fails with a 500.
     lock-timeout: 5s
     # Whole seconds the database work of an export may take before it fails with a 500.
     export-timeout-seconds: 30
+    # The same for an import.
+    import-timeout-seconds: 30
   user:
     auth:
       refresh-token-ttl: 30d

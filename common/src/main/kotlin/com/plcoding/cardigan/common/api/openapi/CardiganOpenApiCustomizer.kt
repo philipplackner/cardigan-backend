@@ -35,6 +35,7 @@ import java.lang.reflect.Type
 import java.lang.reflect.WildcardType
 import java.math.BigDecimal
 import kotlin.reflect.full.primaryConstructor
+import io.swagger.v3.oas.annotations.Operation as OperationAnnotation
 
 /**
  * Makes the generated document match the backend's real behavior: error responses per operation,
@@ -59,9 +60,8 @@ class CardiganOpenApiCustomizer(
         val schemas = openApi.components.schemas
         val requestClasses =
             handlers.values
-                .flatMap { handler ->
-                    handler.methodParameters.filter { it.hasParameterAnnotation(RequestBody::class.java) }
-                }.flatMap { appClasses(it.genericParameterType) }
+                .flatMap { requestBodyTypes(it) }
+                .flatMap { appClasses(it) }
                 .toSet()
         val responseClasses =
             handlers.values
@@ -71,6 +71,17 @@ class CardiganOpenApiCustomizer(
         responseClasses.forEach { type -> schemas[type.simpleName]?.let { customizeResponseSchema(type, it) } }
 
         openApi.tags = openApi.tags?.sortedBy { it.name }
+    }
+
+    private fun requestBodyTypes(handler: HandlerMethod): List<Type> {
+        val parameters = handler.methodParameters.filter { it.hasParameterAnnotation(RequestBody::class.java) }
+        val documented =
+            handler
+                .getMethodAnnotation(OperationAnnotation::class.java)
+                ?.requestBody
+                ?.content
+                .orEmpty()
+        return parameters.map { it.genericParameterType } + documented.map { it.schema.implementation.java }
     }
 
     private fun handlersByRoute(): Map<String, HandlerMethod> =

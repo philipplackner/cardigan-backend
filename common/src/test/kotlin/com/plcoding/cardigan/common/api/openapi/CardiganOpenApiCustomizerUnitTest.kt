@@ -2,6 +2,7 @@ package com.plcoding.cardigan.common.api.openapi
 
 import assertk.assertFailure
 import assertk.assertThat
+import assertk.assertions.containsAtLeast
 import assertk.assertions.containsExactly
 import assertk.assertions.hasMessage
 import assertk.assertions.isEqualTo
@@ -39,6 +40,10 @@ import org.springframework.web.bind.annotation.RequestMethod
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 import java.math.BigDecimal
+import io.swagger.v3.oas.annotations.Operation as OperationDoc
+import io.swagger.v3.oas.annotations.media.Content as ContentDoc
+import io.swagger.v3.oas.annotations.media.Schema as SchemaDoc
+import io.swagger.v3.oas.annotations.parameters.RequestBody as RequestBodyDoc
 import org.springframework.web.bind.annotation.RequestBody as RequestBodyParam
 
 data class GadgetPartDto(
@@ -80,6 +85,12 @@ data class GadgetEchoDto(
     val note: String?,
 )
 
+data class UploadGadgetRequest(
+    @Required
+    val file: String?,
+    val note: String?,
+)
+
 /** Registered by hand, so the Spring test's component scan never documents it. */
 @Suppress("unused", "UNUSED_PARAMETER")
 class GadgetEndpoints {
@@ -94,6 +105,19 @@ class GadgetEndpoints {
     fun echoGadget(
         @RequestBodyParam echo: GadgetEchoDto,
     ): GadgetEchoDto = error("not called")
+
+    @OperationDoc(
+        requestBody =
+            RequestBodyDoc(
+                content = [
+                    ContentDoc(
+                        mediaType = "multipart/form-data",
+                        schema = SchemaDoc(implementation = UploadGadgetRequest::class),
+                    ),
+                ],
+            ),
+    )
+    fun uploadGadget(): GadgetDto = error("not called")
 
     @ApiErrors(400, ErrorCode.NOT_FOUND)
     fun brokenGadget(): GadgetDto = error("not called")
@@ -282,6 +306,39 @@ class CardiganOpenApiCustomizerUnitTest {
         assertThat(properties.getValue("position").minimum).isEqualTo(BigDecimal.ZERO)
         assertThat(properties.getValue("position").maximum).isEqualTo(BigDecimal.TEN)
         assertThat(properties.getValue("name").minimum).isNull()
+    }
+
+    // tests.md: be-import-export C04
+    @Test
+    fun `class named in the request body of @Operation is a request DTO`() {
+        register(GadgetEndpoints(), "uploadGadget", RequestMethod.POST, "/api/v1/gadgets/upload")
+        val upload =
+            operation().requestBody(
+                RequestBody().content(
+                    Content().addMediaType("multipart/form-data", MediaType().schema(ref("UploadGadgetRequest"))),
+                ),
+            )
+        val document =
+            customized(
+                OpenAPI()
+                    .paths(Paths().addPathItem("/api/v1/gadgets/upload", PathItem().post(upload)))
+                    .components(
+                        Components().addSchemas(
+                            "UploadGadgetRequest",
+                            ObjectSchema().addProperty("file", nullableString()).addProperty("note", nullableString()),
+                        ),
+                    ),
+            )
+
+        val schema = document.schema("UploadGadgetRequest")
+        assertThat(schema.required).isEqualTo(listOf("file"))
+        schema.properties.forEach { (name, property) -> assertThat(property.nullable, name).isNull() }
+        assertThat(
+            document
+                .operation("/api/v1/gadgets/upload", PathItem.HttpMethod.POST)
+                .responses.keys
+                .toSet(),
+        ).containsAtLeast("400", "413", "415")
     }
 
     @Test

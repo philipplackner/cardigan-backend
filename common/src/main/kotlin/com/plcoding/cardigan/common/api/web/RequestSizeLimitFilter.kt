@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.util.unit.DataSize
 import org.springframework.web.filter.OncePerRequestFilter
+import org.springframework.web.util.UriUtils
 import java.io.BufferedReader
 import java.io.IOException
 import java.io.InputStreamReader
@@ -23,11 +24,13 @@ import java.nio.charset.Charset
 /**
  * @property maxRequestBodySize the body limit for every request.
  * @property maxRequestBodySizePerPath higher limits for exact request paths.
+ * @property multipartPaths the exact request paths whose POST requests may have a multipart body.
  */
 @ConfigurationProperties("cardigan.web")
 data class WebProperties(
     val maxRequestBodySize: DataSize,
     val maxRequestBodySizePerPath: Map<String, DataSize> = emptyMap(),
+    val multipartPaths: Set<String> = emptySet(),
 )
 
 /**
@@ -38,7 +41,8 @@ class PayloadTooLargeException : IOException("Request body exceeds the size limi
 
 /**
  * Enforces the body size limit. A `Content-Length` above the limit is answered with 413 at once.
- * Otherwise the body is counted while it's read, which also covers chunked bodies.
+ * Otherwise the body is counted while it's read, which also covers chunked bodies. Only on a
+ * multipart path can the container parse the body itself. Then its own multipart limits apply.
  */
 class RequestSizeLimitFilter(
     private val properties: WebProperties,
@@ -49,18 +53,20 @@ class RequestSizeLimitFilter(
         response: HttpServletResponse,
         chain: FilterChain,
     ) {
-        val path = request.requestURI.removePrefix(request.contextPath)
+        val path = request.decodedPath
         val limit = (properties.maxRequestBodySizePerPath[path] ?: properties.maxRequestBodySize).toBytes()
         if (request.contentLengthLong > limit) {
             problemResponseWriter.write(response, ErrorCode.PAYLOAD_TOO_LARGE)
             return
         }
+        // why: once the stream is taken, Tomcat no longer parses form bodies past the counted stream.
+        if (path !in properties.multipartPaths) request.inputStream
         chain.doFilter(LimitedRequest(request, limit), response)
     }
 
     private class LimitedRequest(
         request: HttpServletRequest,
-        private val limit: Long,
+        limit: Long,
     ) : HttpServletRequestWrapper(request) {
         private val stream by lazy { LimitedInputStream(request.inputStream, limit) }
 
@@ -107,6 +113,10 @@ class RequestSizeLimitFilter(
         override fun setReadListener(readListener: ReadListener) = delegate.setReadListener(readListener)
     }
 }
+
+/** Decoded like the path a controller mapping is matched against, so `%69mport` gets the limits of `import`. */
+internal val HttpServletRequest.decodedPath: String
+    get() = UriUtils.decode(requestURI.removePrefix(contextPath), Charsets.UTF_8)
 
 @Configuration(proxyBeanMethods = false)
 class RequestSizeLimitConfig {

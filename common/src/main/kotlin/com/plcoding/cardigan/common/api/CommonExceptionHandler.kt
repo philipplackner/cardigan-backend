@@ -30,6 +30,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
 import org.springframework.web.method.annotation.HandlerMethodValidationException
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
+import org.springframework.web.multipart.MultipartException
 import org.springframework.web.servlet.NoHandlerFoundException
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 import org.springframework.web.servlet.resource.NoResourceFoundException
@@ -146,6 +147,10 @@ class CommonExceptionHandler : ResponseEntityExceptionHandler() {
 
     @ExceptionHandler(PayloadTooLargeException::class)
     fun handlePayloadTooLarge(): ResponseEntity<ProblemDetail> = problem(ErrorCode.PAYLOAD_TOO_LARGE)
+
+    // Its subclass for size errors is mapped to 413 by the base class.
+    @ExceptionHandler(MultipartException::class)
+    fun handleMultipart(): ResponseEntity<ProblemDetail> = problem(ErrorCode.MALFORMED_REQUEST)
 
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(ex: Exception): ResponseEntity<ProblemDetail> {

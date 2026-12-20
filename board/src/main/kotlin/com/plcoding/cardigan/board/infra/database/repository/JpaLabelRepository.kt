@@ -54,6 +54,14 @@ class JpaLabelRepository(
         }
     }
 
+    override fun findAllByNameKeysAndOwnerId(
+        nameKeys: Set<String>,
+        ownerId: UUID,
+    ): List<Label> {
+        if (nameKeys.isEmpty()) return emptyList()
+        return springDataLabelRepository.findAllByNameKeyInAndOwnerId(nameKeys, ownerId).map { it.toLabel() }
+    }
+
     override fun existsByOwnerAndNameKey(
         ownerId: UUID,
         nameKey: String,
@@ -67,6 +75,21 @@ class JpaLabelRepository(
             if (e.violatesNameUniqueness()) throw LabelNameAlreadyUsedException() else throw e
         }
 
+    // why: native, because a unique violation in a JPA insert would abort the whole transaction.
+    override fun insertAllUnlessNameUsed(labels: List<Label>) {
+        if (labels.isEmpty()) return
+        entityManager
+            .createNativeQuery(INSERT_UNLESS_NAME_USED)
+            .setParameter("ids", labels.map { it.id }.toTypedArray())
+            .setParameter("ownerIds", labels.map { it.ownerId }.toTypedArray())
+            .setParameter("names", labels.map { it.name }.toTypedArray())
+            .setParameter("nameKeys", labels.map { it.nameKey }.toTypedArray())
+            .setParameter("colors", labels.map { it.color.name }.toTypedArray())
+            .setParameter("createdAts", labels.map { it.createdAt }.toTypedArray())
+            .setParameter("updatedAts", labels.map { it.updatedAt }.toTypedArray())
+            .executeUpdate()
+    }
+
     override fun deleteByIdAndOwnerId(
         id: UUID,
         ownerId: UUID,
@@ -76,4 +99,23 @@ class JpaLabelRepository(
         generateSequence<Throwable>(this) { it.cause?.takeIf { cause -> cause !== it } }
             .filterIsInstance<ConstraintViolationException>()
             .any { it.constraintName == LabelEntity.OWNER_NAME_KEY_UNIQUE }
+
+    private companion object {
+        // Inserts in name key order, so two imports with the same new labels can't deadlock.
+        const val INSERT_UNLESS_NAME_USED = """
+            INSERT INTO board_service.labels (id, owner_id, name, name_key, color, created_at, updated_at)
+            SELECT *
+            FROM unnest(
+                CAST(:ids AS uuid[]),
+                CAST(:ownerIds AS uuid[]),
+                CAST(:names AS text[]),
+                CAST(:nameKeys AS text[]),
+                CAST(:colors AS text[]),
+                CAST(:createdAts AS timestamptz[]),
+                CAST(:updatedAts AS timestamptz[])
+            ) AS label (id, owner_id, name, name_key, color, created_at, updated_at)
+            ORDER BY name_key
+            ON CONFLICT (owner_id, name_key) DO NOTHING
+        """
+    }
 }

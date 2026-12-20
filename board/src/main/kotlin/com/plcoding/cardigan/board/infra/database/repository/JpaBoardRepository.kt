@@ -53,6 +53,10 @@ class JpaBoardRepository(
         springDataBoardRepository.deleteById(id)
     }
 
+    override fun limitLockWaits() {
+        entityManager.limitLockWait(boardProperties.lockTimeout)
+    }
+
     private fun Throwable.violatedConstraint(): String? =
         generateSequence(this) { it.cause?.takeIf { cause -> cause !== it } }
             .filterIsInstance<ConstraintViolationException>()

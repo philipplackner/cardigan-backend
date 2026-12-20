@@ -13,7 +13,7 @@ import java.time.ZoneOffset
 import java.util.UUID
 
 /** A clock that is one millisecond later every time it is read. */
-private class TickingClock(
+internal class TickingClock(
     private var current: Instant,
 ) : Clock() {
     override fun instant(): Instant {

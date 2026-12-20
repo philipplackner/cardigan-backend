@@ -3,8 +3,10 @@ package com.plcoding.cardigan
 import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotEqualTo
 import assertk.assertions.isNotIn
+import com.plcoding.cardigan.common.api.web.PathMultipartResolver
 import com.plcoding.cardigan.common.domain.exception.ErrorCode
 import com.plcoding.cardigan.testapi.TestApiController
 import org.junit.jupiter.api.Test
@@ -133,10 +135,13 @@ class RequestSizeLimitE2eTest : E2eTest() {
         raw("PUT", path, token, form, chunked = true, headers = headers).assertProblem(ErrorCode.UNSUPPORTED_MEDIA_TYPE)
     }
 
+    // tests.md: be-import-export C06
     @Test
-    fun `no form content filter and no multipart resolver exist`() {
+    fun `no form content filter exists and the only multipart resolver is the one limited to paths`() {
         assertThat(context.getBeansOfType(FormContentFilter::class.java)).isEmpty()
-        assertThat(context.getBeansOfType(MultipartResolver::class.java)).isEmpty()
+        val resolvers = context.getBeansOfType(MultipartResolver::class.java)
+        assertThat(resolvers.keys).isEqualTo(setOf("multipartResolver"))
+        assertThat(resolvers.getValue("multipartResolver")).isInstanceOf<PathMultipartResolver>()
     }
 
     @Test

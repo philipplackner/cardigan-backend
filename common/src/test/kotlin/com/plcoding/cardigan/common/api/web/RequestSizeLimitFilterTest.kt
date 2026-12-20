@@ -17,6 +17,8 @@ import jakarta.servlet.ServletInputStream
 import jakarta.servlet.ServletRequest
 import jakarta.servlet.http.HttpServletRequest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.http.ProblemDetail
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
@@ -254,6 +256,42 @@ class RequestSizeLimitFilterTest {
         passThrough(original).inputStream.setReadListener(listener)
 
         assertThat((original.inputStream as FakeServletInputStream).listener).isNotNull().isSameInstanceAs(listener)
+    }
+
+    /** Records whether the container's stream was asked for, which keeps Tomcat from parsing the body. */
+    private class ClaimRecordingRequest(
+        path: String,
+    ) : MockHttpServletRequest("POST", path) {
+        var streamRequested = false
+            private set
+
+        override fun getInputStream(): ServletInputStream {
+            streamRequested = true
+            return super.getInputStream()
+        }
+    }
+
+    // tests.md: be-import-export C49
+    @ParameterizedTest
+    @CsvSource("/api/v1/auth/login, true", "$IMPORT_PATH, false")
+    fun `the container's stream is claimed before the chain runs, except on a multipart path`(
+        path: String,
+        claimed: Boolean,
+    ) {
+        val filter =
+            RequestSizeLimitFilter(
+                WebProperties(
+                    maxRequestBodySize = DataSize.ofBytes(LIMIT.toLong()),
+                    multipartPaths = setOf(IMPORT_PATH),
+                ),
+                ProblemResponseWriter(jsonMapper),
+            )
+        val request = ClaimRecordingRequest(path)
+        var claimedInChain: Boolean? = null
+
+        filter.doFilter(request, MockHttpServletResponse()) { _, _ -> claimedInChain = request.streamRequested }
+
+        assertThat(claimedInChain).isEqualTo(claimed)
     }
 
     private companion object {
