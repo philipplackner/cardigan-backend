@@ -106,7 +106,8 @@ common/src/
 │   ├── domain/
 │   │   ├── exception/    ErrorCode, FieldErrorCode, base exceptions (ResourceNotFoundException,
 │   │   │                 UniquenessConflictException, UnauthenticatedException, FieldOutOfRangeException,
-│   │   │                 InvalidCredentialsException, InvalidRefreshTokenException, RateLimitedException).
+│   │   │                 InvalidCredentialsException, InvalidRefreshTokenException, RateLimitedException,
+│   │   │                 InvalidExportFileException).
 │   │   │                 No ForbiddenException.
 │   │   ├── text/         normalizeText, normalizePassword, codePointLength, checkText
 │   │   ├── security/     AccessTokenIssuer
@@ -158,7 +159,7 @@ app/src/
 | A format/length/range check | Bean Validation on the request DTO with the `:common` constraints (`@Required`, `@ValidText`, `@ValidUuid`, `@ValidEnum`, `@ValidRange`). A range that depends on stored data is checked in the service, which throws `FieldOutOfRangeException` |
 | A PATCH request body | A plain class in `<feature>/api/dto` that extends `PatchRequest` from `:common`, so a field sent as `null` is `REQUIRED` (`@NotNullWhenPresent`) and an absent one is left alone |
 | A rule that needs data or state | `<feature>/service` |
-| A failure clients must handle | Exception in `<feature>/domain/exception` that subclasses `ResourceNotFoundException`, `UniquenessConflictException`, `UnauthenticatedException` or `RateLimitedException` from `:common`. `InvalidCredentialsException` and `InvalidRefreshTokenException` carry no data and are thrown as they are, and so is `FieldOutOfRangeException` (400 `VALIDATION_FAILED` with `OUT_OF_RANGE`, `min` and `max`). `CommonExceptionHandler` maps it; no feature handler. A new top-level code needs a shared `api-errors` change first |
+| A failure clients must handle | Exception in `<feature>/domain/exception` that subclasses `ResourceNotFoundException`, `UniquenessConflictException`, `UnauthenticatedException` or `RateLimitedException` from `:common`. `InvalidCredentialsException` and `InvalidRefreshTokenException` carry no data and are thrown as they are, and so is `FieldOutOfRangeException` (400 `VALIDATION_FAILED` with `OUT_OF_RANGE`, `min` and `max`) and `InvalidExportFileException` (422 `INVALID_EXPORT_FILE`; its `path` and `rule` are only logged, so never put file content in them). `CommonExceptionHandler` maps it; no feature handler. A new top-level code needs a shared `api-errors` change first |
 | An OpenAPI rule | `:common` `api/openapi` customizers, never per-feature springdoc config |
 | A table, column, or index | Entity in `infra/database/entity`. Dev and tests build their schema from it. Once the baseline migration exists, also a Flyway migration in `<feature>/src/main/resources/db/migration/<feature>` |
 | A query | `SpringData<Model>Repository`, exposed through the domain interface and `Jpa<Model>Repository` |

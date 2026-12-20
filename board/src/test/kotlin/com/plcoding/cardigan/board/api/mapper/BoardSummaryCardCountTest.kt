@@ -14,7 +14,6 @@ class BoardSummaryCardCountTest {
     private val created = Instant.parse("2026-12-16T09:15:30.123Z")
     private val updated = Instant.parse("2026-12-16T09:16:30.123Z")
 
-    // adversary: be-cards `boards` > Board list entries carry their card count
     @Test
     fun `list entries carry their own board's card count next to the board's fields`() {
         val first = Board(UUID.randomUUID(), UUID.randomUUID(), "Roadmap", "CRD", created, updated, lastCardNumber = 9)

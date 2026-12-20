@@ -43,7 +43,6 @@ class CardReadSnapshotIntegrationTest : BoardIntegrationTest() {
         LabelReadHook.beforeLabelRead.set(null)
     }
 
-    // adversary: be-cards design > Card operations ("Get")
     @Test
     fun `card changed while it is read comes back as it was before the change`() {
         val board = boardService.create(owner, "Roadmap", "CRD")
@@ -68,7 +67,6 @@ class CardReadSnapshotIntegrationTest : BoardIntegrationTest() {
         assertThat(after.labels).containsExactly(api)
     }
 
-    // adversary: be-cards `labels` > Waits for a label are bounded; design > Board and label operations
     @Test
     fun `second delete of a label waits for the first and then finds no label`() {
         val board = boardService.create(owner, "Roadmap", "CRD")

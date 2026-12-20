@@ -1,5 +1,7 @@
 package com.plcoding.cardigan.board.api.dto
 
+import com.plcoding.cardigan.board.domain.model.CARD_DESCRIPTION_MAX_LENGTH
+import com.plcoding.cardigan.board.domain.model.CARD_TITLE_MAX_LENGTH
 import com.plcoding.cardigan.common.api.validation.PatchRequest
 import com.plcoding.cardigan.common.api.validation.Required
 import com.plcoding.cardigan.common.api.validation.ValidText
@@ -37,19 +39,19 @@ data class BoardColumnDto(
 
 data class CreateCardRequest(
     @Required
-    @ValidText(min = 1, max = 200)
+    @ValidText(min = 1, max = CARD_TITLE_MAX_LENGTH)
     val title: String?,
 )
 
 /** [labelIds] replaces the card's whole label set. */
 class UpdateCardRequest : PatchRequest() {
-    @ValidText(min = 1, max = 200)
+    @ValidText(min = 1, max = CARD_TITLE_MAX_LENGTH)
     var title: String? = null
         set(value) {
             field = sent("title", value)
         }
 
-    @ValidText(max = 10_000, multiline = true)
+    @ValidText(max = CARD_DESCRIPTION_MAX_LENGTH, multiline = true)
     var description: String? = null
         set(value) {
             field = sent("description", value)

@@ -1,5 +1,6 @@
 package com.plcoding.cardigan.board.domain.model
 
+import com.plcoding.cardigan.board.domain.text.sortCombiningMarks
 import com.plcoding.cardigan.common.domain.exception.FieldErrorCode
 import com.plcoding.cardigan.common.domain.text.codePointLength
 import com.plcoding.cardigan.common.domain.text.normalizeText
@@ -14,7 +15,7 @@ const val BOARD_KEY_MAX_LENGTH = 5
  */
 fun normalizeBoardKey(raw: String): String =
     buildString {
-        normalizeText(raw).forEach { append(if (it in 'a'..'z') it.uppercaseChar() else it) }
+        normalizeText(sortCombiningMarks(raw)).forEach { append(if (it in 'a'..'z') it.uppercaseChar() else it) }
     }
 
 /**

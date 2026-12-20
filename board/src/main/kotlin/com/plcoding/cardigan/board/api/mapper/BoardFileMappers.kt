@@ -13,8 +13,8 @@ import com.plcoding.cardigan.board.domain.model.sortedByName
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-private const val BOARD_FILE_FORMAT = "cardigan.board"
-private const val BOARD_FILE_FORMAT_VERSION = 1
+internal const val BOARD_FILE_FORMAT = "cardigan.board"
+internal const val BOARD_FILE_FORMAT_VERSION = 1
 
 /** The export file, with columns and cards in position order and all label lists sorted by name. */
 fun BoardExport.toBoardFileDto(): BoardFileDto =

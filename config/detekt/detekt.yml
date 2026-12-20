@@ -32,6 +32,12 @@ empty-blocks:
   EmptyClassBlock:
     active: false
 
+naming:
+  # Name a test class after what it tests, not after the adversary pass that wrote it.
+  ForbiddenClassName:
+    active: true
+    forbiddenName: ['*Adversar*']
+
 style:
   AbstractClassCanBeConcreteClass:
     active: false
@@ -90,6 +96,16 @@ style:
         value: 'jakarta.validation.constraints.PositiveOrZero'
       - reason: 'Use the :common constraints @Required, @ValidText, @ValidUuid, @ValidEnum or @ValidRange.'
         value: 'jakarta.validation.constraints.Size'
+  ForbiddenComment:
+    comments:
+      - reason: 'Fix the problem instead of leaving a FIXME.'
+        value: 'FIXME:'
+      - reason: 'Address the problem before shipping the code.'
+        value: 'STOPSHIP:'
+      - reason: 'Make the change instead of leaving a TODO.'
+        value: 'TODO:'
+      - reason: 'Drop the comment. Which agent wrote a test belongs in the git history.'
+        value: '(?i)^\s*adversar'
   ForbiddenImport:
     active: true
     forbiddenImports:

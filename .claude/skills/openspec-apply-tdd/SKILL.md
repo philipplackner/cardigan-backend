@@ -266,17 +266,24 @@ uncommitted.
    `tdd-adversary` with the prompt in 9 (mode `adversary`) plus the areas
    and the report paths from project.md, or "no mutation reports".
    Afterwards check `main`.
-4. **Record its tests**: `tdd-check-tests.sh` now lists the adversary's new
-   files as differences, and nothing else may differ. An existing test file
-   among them means the adversary changed a test: stop and show the user.
-   Record the new files:
-   `bash "$tdd/tdd-park.sh" --keep "$ws" "$state" adversary <file>...`.
+4. **Record its tests**: `tdd-check-tests.sh` now lists the files the
+   adversary added or changed, and nothing else may differ. Into an existing
+   test file it may only add lines: for each one,
+   `git -C "$ws" diff --numstat HEAD -- <file>` must show 0 deleted lines (the
+   second number). Otherwise it changed a test: stop and show the user.
+   Record the files:
+   - a changed file that is in a bundle: re-record that bundle with every file
+     of it (its snapshot lists them),
+     `bash "$tdd/tdd-park.sh" --keep "$ws" "$state" <bundle> <file>...`. With
+     slices, a file from a lower slice's bundle is recorded as step 5 says;
+   - every other file, new or changed: as the bundle `adversary`, with the
+     same command.
 5. **Weak tests** (only if the adversary listed any): take a `main` snapshot
    relative to HEAD and start a fresh `tdd-test-writer` in mode `strengthen`
    with the prompt in 9. Afterwards check `main`, then run
-   `tdd-check-tests.sh`: only files of the named bundles may differ, and in
-   the `adversary` bundle only files deleted or tests removed for a
-   `DUPLICATE-REMOVED` line. Re-record each of those bundles with every file
+   `tdd-check-tests.sh`: only files of the named bundles may differ, plus
+   the other files the adversary wrote to, and in those only files deleted or
+   tests removed for a `DUPLICATE-REMOVED` line. Re-record each of those bundles with every file
    of it that still exists (its snapshot lists them):
    `bash "$tdd/tdd-park.sh" --keep "$ws" "$state" <bundle> <file>...`. If
    every file of the `adversary` bundle was deleted, remove
@@ -284,6 +291,8 @@ uncommitted.
    With slices, a weak test can belong to a lower slice. Its bundle is then in
    that slice's state folder. Record only the files that changed, in the top
    slice's state folder, as bundle `<slice>-<bundle>` (for example `S1-3.2`).
+   If that bundle exists there already, list its files again too, because
+   recording replaces its snapshot.
    A `NEEDS-USER` line: ask the user word for word, start the test-writer
    again with the answer for that test, and note the answer under "Artifact
    updates needed".
@@ -294,7 +303,8 @@ uncommitted.
    `test(<scope>): add adversarial tests for <change-id>` and the
    strengthened tests separately as
    `test(<scope>): strengthen weak tests of <change-id>` (adapted to the
-   commit rules in project.md), followed by the final batch's tasks. Handle
+   commit rules in project.md), followed by the final batch's tasks. A file
+   with both new and strengthened tests goes into the second commit. Handle
    its result as in the table of 5; disputes as in 5a, with the bundle the
    disputed test belongs to. With slices, both test commits are made once per
    slice: pass on the slice the adversary named for each of its files, and
@@ -393,7 +403,7 @@ in <ws>/.claude/tdd/project.md.
 - `dispute`: the dispute block, the bundle name and its file list.
 - `strengthen`: for each weak test the adversary listed, its lines test,
   `Missing`, `Source` and `Covered meanwhile by`, plus its bundle name and
-  the bundle's file list; then the `adversary` bundle's file list. Never the
+  the bundle's file list; then the list of files the adversary wrote to. Never the
   `Mutant` line: it points at the implementation.
 - `adversary`: the areas and the mutation report paths, or "no mutation
   reports".

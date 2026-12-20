@@ -94,7 +94,7 @@ The change is implemented. The adversary found existing tests that target a
 behavior but don't assert it completely, so a wrong implementation would
 still pass them. For each one you get the test, its plan ID, what it is
 missing, the Source, the adversary test that covers it meanwhile, its
-bundle and the bundle's files, and the files of the `adversary` bundle. The
+bundle and the bundle's files, and the files the adversary wrote to. The
 rules above still apply: read the Source, not the implementation.
 
 For each test:
@@ -114,8 +114,8 @@ For each test:
   it. Delete the test, or the whole file if nothing else is left in it.
   The planned test stays, because it carries the plan ID.
 
-Change only the listed tests and files of their bundles, and in the
-`adversary` bundle only delete duplicates. Then run the tests you changed.
+Change only the listed tests and files of their bundles, and in the other
+files the adversary wrote to only delete duplicates. Then run the tests you changed.
 A strengthened test that fails is not yours to fix: report it, the
 implementer handles it.
 

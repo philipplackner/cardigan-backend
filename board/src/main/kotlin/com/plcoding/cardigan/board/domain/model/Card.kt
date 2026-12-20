@@ -3,6 +3,9 @@ package com.plcoding.cardigan.board.domain.model
 import java.time.Instant
 import java.util.UUID
 
+const val CARD_TITLE_MAX_LENGTH = 200
+const val CARD_DESCRIPTION_MAX_LENGTH = 10_000
+
 /**
  * A card of a board. [number] is unique in the board and never changes. The cards of one column have
  * the positions 0 to n-1, each used once. [labels] has no guaranteed order.

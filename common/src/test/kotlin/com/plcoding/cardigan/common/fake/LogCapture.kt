@@ -17,6 +17,10 @@ class LogCapture(
         logger.addAppender(appender)
     }
 
+    /** The events of all levels, in the order they were logged. */
+    val events: List<ILoggingEvent>
+        get() = appender.list.toList()
+
     val errors: List<ILoggingEvent>
         get() = appender.list.filter { it.level == Level.ERROR }
 
