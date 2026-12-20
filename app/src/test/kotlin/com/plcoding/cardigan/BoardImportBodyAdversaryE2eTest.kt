@@ -5,7 +5,6 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import com.plcoding.cardigan.common.BOARD_FILE
 import com.plcoding.cardigan.common.domain.exception.ErrorCode
-import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 
@@ -24,12 +23,6 @@ class BoardImportBodyAdversaryE2eTest : BoardFileApiE2eTest() {
         assertThat(result.assertProblem(ErrorCode.PAYLOAD_TOO_LARGE).fieldErrors).isEmpty()
         assertThat(sendMultipart(validImportPaddedAfterClosingBoundaryTo(MAX_REQUEST_SIZE), chunked = chunked).status)
             .isEqualTo(201)
-    }
-
-    // adversary: be-import-export shared board-export-format > Import upload > Missing file
-    @Test
-    fun `a multipart body without any part misses its file`() {
-        sendMultipart("--$BOUNDARY--\r\n".toByteArray()).assertFieldErrors(fieldError("file", "REQUIRED"))
     }
 
     private companion object {

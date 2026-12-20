@@ -314,6 +314,11 @@ class BoardImportE2eTest : BoardFileApiE2eTest() {
             .assertFieldErrors(fieldError("file", "REQUIRED"), fieldError("key", "TOO_SHORT", "min" to 2))
     }
 
+    @Test
+    fun `a multipart body without any part misses its file`() {
+        sendMultipart("--$BOUNDARY--\r\n".toByteArray()).assertFieldErrors(fieldError("file", "REQUIRED"))
+    }
+
     // tests.md: be-import-export A23
     @Test
     fun `an empty file part is an invalid file`() {
